@@ -1,0 +1,1834 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>小学校漢字 SRS - Repaso Diario Inteligente</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts para Japonés -->
+    <link href="https://fonts.googleapis.com/css2?family=Kiwi+Maru:wght@400;500;700&family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
+    <!-- Supabase JS Client para la sincronización multiusuario -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <style>
+        body {
+            font-family: 'Noto Sans JP', sans-serif;
+            background-color: #f8fafc;
+        }
+        .kanji-font {
+            font-family: 'Kiwi Maru', serif;
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen pb-12 relative">
+
+    <!-- Contenedor de Notificaciones Flotantes (Toasts) -->
+    <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+    <!-- Modal de Confirmación Personalizado -->
+    <div id="custom-confirm-modal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 flex items-center justify-center hidden">
+        <div class="bg-white p-6 rounded-2xl max-w-sm w-full shadow-2xl mx-4 transform scale-95 transition-all border border-slate-100">
+            <h3 class="text-lg font-bold text-slate-900 mb-2 flex items-center gap-2">
+                <span>⚠️</span> Confirmar Acción
+            </h3>
+            <p id="confirm-modal-text" class="text-sm text-slate-500 mb-6">¿Estás seguro de que deseas realizar esta acción?</p>
+            <div class="flex gap-3 justify-end">
+                <button id="confirm-cancel-btn" class="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold rounded-xl text-sm transition">Cancelar</button>
+                <button id="confirm-ok-btn" class="px-4 py-2 bg-rose-600 hover:bg-rose-700 text-white font-semibold rounded-xl text-sm transition shadow-sm">Confirmar</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Barra Superior de Estado del Usuario e Inicio de Sesión -->
+    <div class="bg-slate-900 text-slate-300 text-xs py-2.5 px-4 flex flex-col sm:flex-row justify-between items-center gap-2 border-b border-slate-800">
+        <div class="flex items-center gap-2">
+            <span id="connection-indicator-dot" class="w-2.5 h-2.5 rounded-full bg-amber-500 animate-pulse"></span>
+            <span id="connection-indicator-text" class="font-medium">Modo Local (Progreso guardado solo en este navegador)</span>
+        </div>
+        <div class="flex items-center gap-3">
+            <span id="session-indicator-email" class="hidden text-slate-200 font-bold bg-slate-800 px-2 py-0.5 rounded border border-slate-700"></span>
+            <button id="quick-login-btn" onclick="switchTab('stats')" class="text-indigo-400 hover:text-indigo-300 font-bold transition flex items-center gap-1">
+                ☁️ Iniciar Sesión / Configurar Nube
+            </button>
+        </div>
+    </div>
+
+    <!-- Banner de Ayuda Local -->
+    <div class="bg-indigo-50 border-b border-indigo-200 text-indigo-900 px-4 py-3 text-sm">
+        <div class="max-w-4xl mx-auto flex items-start gap-3">
+            <span class="text-xl">☁️</span>
+            <div>
+                <p class="font-bold">Sincronización en la nube activada</p>
+                <p class="mt-0.5 opacity-90">Tu progreso se guarda automáticamente. Ve a <strong>📊 Mi Progreso / Nube</strong> para iniciar sesión o crear tu cuenta y acceder desde cualquier dispositivo.</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Header -->
+    <header class="bg-gradient-to-r from-indigo-600 to-indigo-800 text-white shadow-md py-6 px-4">
+        <div class="max-w-4xl mx-auto flex flex-col md:flex-row justify-between items-center gap-4">
+            <div>
+                <h1 class="text-3xl font-bold tracking-wide flex items-center gap-2">
+                    🌸 小学校漢字 SRS
+                </h1>
+                <p class="text-indigo-100 text-sm mt-1">Aprende kanjis de primaria y secundaria con Inteligencia Artificial (Gemini) y sincronización multiusuario</p>
+            </div>
+            <div class="flex items-center gap-2 bg-indigo-900/40 border border-indigo-500/30 px-4 py-2 rounded-xl text-sm backdrop-blur-sm">
+                <span>📅 Hoy:</span>
+                <span id="current-date" class="font-semibold">2026年5月21日</span>
+            </div>
+        </div>
+    </header>
+
+    <main class="max-w-4xl mx-auto px-4 mt-6">
+        <!-- Navegación por Pestañas -->
+        <div class="flex flex-wrap border-b border-slate-200 mb-6 bg-white rounded-xl shadow-sm overflow-hidden p-1 gap-1">
+            <button onclick="switchTab('test')" id="tab-test" class="flex-1 min-w-[120px] py-3 px-2 text-center rounded-lg font-semibold border-b-2 text-indigo-600 bg-indigo-50/50 border-indigo-600 transition-all text-sm md:text-base">
+                📝 Repaso SRS <span id="review-badge" class="ml-1 bg-red-500 text-white text-xs px-2 py-0.5 rounded-full hidden">0</span>
+            </button>
+            <button onclick="switchTab('study')" id="tab-study" class="flex-1 min-w-[120px] py-3 px-2 text-center rounded-lg font-semibold text-slate-500 border-b-2 border-transparent transition-all hover:bg-slate-50 hover:text-slate-700 text-sm md:text-base">
+                📖 Estudiar Nuevos <span id="study-badge" class="ml-1 bg-emerald-500 text-white text-xs px-2 py-0.5 rounded-full hidden">0</span>
+            </button>
+            <button onclick="switchTab('ia-import')" id="tab-ia-import" class="flex-1 min-w-[120px] py-3 px-2 text-center rounded-lg font-semibold text-slate-500 border-b-2 border-transparent transition-all hover:bg-slate-50 hover:text-slate-700 text-sm md:text-base flex items-center justify-center gap-1.5">
+                ⚡ Importador IA
+            </button>
+            <button onclick="switchTab('context')" id="tab-context" class="flex-1 min-w-[120px] py-3 px-2 text-center rounded-lg font-semibold text-slate-500 border-b-2 border-transparent transition-all hover:bg-slate-50 hover:text-slate-700 text-sm md:text-base">
+                💬 Contexto
+            </button>
+            <button onclick="switchTab('stats')" id="tab-stats" class="flex-1 min-w-[120px] py-3 px-2 text-center rounded-lg font-semibold text-slate-500 border-b-2 border-transparent transition-all hover:bg-slate-50 hover:text-slate-700 text-sm md:text-base">
+                📊 Mi Progreso / Nube
+            </button>
+        </div>
+
+        <!-- SECCIÓN 1: REPASO SRS (TEST) -->
+        <section id="sec-test" class="tab-content">
+            <div id="no-reviews" class="bg-white p-8 rounded-2xl shadow-sm text-center border border-slate-100 hidden">
+                <div class="text-6xl mb-4">🎉</div>
+                <h3 class="text-xl font-bold text-slate-800 mb-2">¡Estás al día por hoy!</h3>
+                <p class="text-slate-500 max-w-md mx-auto mb-6">No tienes palabras de vocabulario pendientes de repaso en este momento. Ve a la pestaña de "Estudiar Nuevos" o añade más mediante el "Importador IA".</p>
+                <div class="flex gap-4 justify-center">
+                    <button onclick="forceReviewAll()" class="px-5 py-2.5 bg-indigo-100 text-indigo-700 hover:bg-indigo-200 font-semibold rounded-xl transition-all">
+                        🔄 Práctica General (Todo el vocabulario)
+                    </button>
+                </div>
+            </div>
+
+            <div id="test-box" class="bg-white p-6 md:p-8 rounded-2xl shadow-sm border border-slate-100 hidden">
+                <div class="flex justify-between items-center mb-6">
+                    <span id="session-type-label" class="text-xs font-semibold text-slate-400 tracking-wider uppercase">Repaso Diario SRS</span>
+                    <span id="test-progress" class="text-sm font-bold text-indigo-600">Pregunta 1 de 10</span>
+                </div>
+                <div class="w-full bg-slate-100 h-2 rounded-full mb-8 overflow-hidden">
+                    <div id="test-progress-bar" class="bg-indigo-600 h-full transition-all duration-300" style="width: 10%"></div>
+                </div>
+
+                <!-- Tarjeta de Pregunta -->
+                <div class="text-center py-6 mb-8 bg-slate-50 rounded-2xl relative border border-slate-100">
+                    <span id="question-type-badge" class="absolute top-3 left-3 px-2.5 py-1 text-xs font-semibold rounded-md"></span>
+                    
+                    <h2 id="question-kanji" class="kanji-font text-5xl md:text-6xl font-bold text-slate-800 mb-4 tracking-wide"></h2>
+                    <p id="question-prompt" class="text-slate-500 text-sm"></p>
+                </div>
+
+                <!-- Opciones (Tipo Test: Opción Múltiple) -->
+                <div id="options-container" class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6"></div>
+
+                <!-- Entrada de Escritura (Tipo Production: Escribir Kanji o Hiragana) -->
+                <div id="writing-container" class="hidden space-y-4 mb-6">
+                    <div>
+                        <label id="writing-label" class="block text-sm font-medium text-slate-500 mb-1"></label>
+                        <div id="writing-input-wrapper"></div>
+                    </div>
+                    <button onclick="submitWritingAnswer()" class="w-full py-3 bg-indigo-600 hover:bg-indigo-700 text-white font-bold rounded-xl transition-all shadow-md hover:shadow-lg">
+                        Comprobar Respuesta
+                    </button>
+                </div>
+
+                <!-- Mensaje de Feedback -->
+                <div id="feedback-box" class="hidden p-4 rounded-xl text-center font-bold mb-6"></div>
+
+                <!-- Botón Siguiente -->
+                <button id="btn-next" onclick="nextQuestion()" class="hidden w-full py-3 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl transition-all shadow-md">
+                    Siguiente Pregunta ➡️
+                </button>
+            </div>
+        </section>
+
+        <!-- SECCIÓN 2: ESTUDIAR NUEVOS KANJIS (STUDY) -->
+        <section id="sec-study" class="tab-content hidden">
+            <!-- Formulario para Añadir Vocabulario Manual -->
+            <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-100 mb-6">
+                <h3 class="text-lg font-bold text-slate-800 mb-3 flex items-center gap-2">✍️ Añadir Palabra Manualmente</h3>
+                <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
+                    <input type="text" id="manual-kanji" placeholder="Kanji de referencia (ej: 日)" autocomplete="off" class="px-4 py-2 border rounded-xl text-sm">
+                    <input type="text" id="manual-word" placeholder="Palabra completa (ej: 三日)" autocomplete="off" class="px-4 py-2 border rounded-xl text-sm">
+                    <input type="text" id="manual-reading" placeholder="Lectura en Hiragana (ej: みっか)" autocomplete="off" class="px-4 py-2 border rounded-xl text-sm">
+                    <input type="text" id="manual-meaning" placeholder="Significado (ej: Tres días)" autocomplete="off" class="px-4 py-2 border rounded-xl text-sm">
+                </div>
+                <button onclick="addManualWord()" class="mt-4 px-4 py-2.5 bg-indigo-600 text-white font-bold rounded-xl text-sm hover:bg-indigo-700 transition shadow-sm">
+                    ＋ Añadir al Bloque de Estudio
+                </button>
+            </div>
+
+            <div class="bg-white p-6 md:p-8 rounded-2xl shadow-sm border border-slate-100">
+                <h2 class="text-2xl font-bold text-slate-800 mb-1">📖 Nuevos Kanjis y Palabras Disponibles</h2>
+                <p class="text-slate-500 text-sm mb-6">Estudia estas nuevas palabras. Puedes marcarlas como dominadas individualmente o por bloque completo para excluirlas del repaso diario si ya te las sabes.</p>
+
+                <div id="new-kanji-list" class="space-y-6">
+                    <!-- Se rellena dinámicamente -->
+                </div>
+
+                <div class="mt-8 border-t border-slate-100 pt-6">
+                    <button onclick="activateNewKanjis()" class="w-full py-4 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-lg rounded-xl transition-all shadow-md hover:shadow-lg flex items-center justify-center gap-2">
+                        📥 Añadir palabras restantes al ciclo de aprendizaje SRS
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- SECCIÓN 3: IMPORTADOR INTELIGENTE (IA) -->
+        <section id="sec-ia-import" class="tab-content hidden space-y-6">
+            <!-- Bloque de configuración de API -->
+            <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-100">
+                <h3 class="text-lg font-bold text-slate-800 mb-1">⚡ Configuración del Importador Inteligente</h3>
+                <p class="text-slate-500 text-xs mb-4">Para usar la IA desde este archivo local, necesitas introducir tu API Key de Gemini. Puedes obtener una de forma <strong>completamente gratuita</strong> en <a href="https://aistudio.google.com/" target="_blank" class="text-indigo-600 underline hover:text-indigo-800">Google AI Studio</a>. Se guardará de forma segura en tu navegador.</p>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4 items-center">
+                    <div class="w-full">
+                        <label class="block text-xs font-semibold text-slate-400 tracking-wider uppercase mb-1">Tu API Key de Gemini</label>
+                        <input type="password" id="gemini-api-key" placeholder="AIzaSy..." oninput="saveApiKey()" class="w-full px-4 py-2.5 border rounded-xl text-sm focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500">
+                    </div>
+                    <div class="w-full">
+                        <label class="block text-xs font-semibold text-slate-400 tracking-wider uppercase mb-1">Modelo de IA Utilizado</label>
+                        <select id="gemini-model" onchange="saveModel()" class="w-full px-4 py-2.5 border rounded-xl text-sm bg-white focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500">
+                            <option value="gemini-2.5-flash">Gemini 2.5 Flash (Recomendado - Rápido y Gratis)</option>
+                            <option value="gemini-1.5-flash">Gemini 1.5 Flash (Gran estabilidad de carga)</option>
+                            <option value="gemini-2.5-pro">Gemini 2.5 Pro (Máxima precisión para textos largos)</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <!-- Herramienta A: Cargar Kanjis de Primaria y Secundaria oficiales -->
+                <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-100 flex flex-col justify-between">
+                    <div>
+                        <div class="w-10 h-10 bg-indigo-50 text-indigo-600 rounded-xl flex items-center justify-center font-bold text-lg mb-4">🏫</div>
+                        <h3 class="text-lg font-bold text-slate-800 mb-1">Cargar Kanjis Oficiales por Cursos</h3>
+                        <p class="text-slate-500 text-xs mb-4">Extrae de forma automática las palabras reales de los pósteres oficiales japoneses de primero de primaria a tercero de secundaria mediante la IA.</p>
+                        
+                        <label class="block text-xs font-medium text-slate-500 mb-1">Seleccionar Curso Escolar:</label>
+                        <select id="import-grade" class="w-full px-4 py-2.5 border rounded-xl text-sm mb-3 bg-white">
+                            <optgroup label="Primaria (小学校)">
+                                <option value="1.º de Primaria (小学1年生)">1.º de Primaria (80 Kanjis)</option>
+                                <option value="2.º de Primaria (小学2年生)">2.º de Primaria (160 Kanjis)</option>
+                                <option value="3.º de Primaria (小学3年生)">3.º de Primaria (200 Kanjis)</option>
+                                <option value="4.º de Primaria (小学4年生)">4.º de Primaria (202 Kanjis)</option>
+                                <option value="5.º de Primaria (小学5年生)">5.º de Primaria (193 Kanjis)</option>
+                                <option value="6.º de Primaria (小学6年生)">6.º de Primaria (191 Kanjis)</option>
+                            </optgroup>
+                            <optgroup label="Secundaria (中学校)">
+                                <option value="1.º de Secundaria (中学1年生)">1.º de Secundaria (316 Kanjis)</option>
+                                <option value="2.º de Secundaria (中学2年生)">2.º de Secundaria (285 Kanjis)</option>
+                                <option value="3.º de Secundaria (中学3年生)">3.º de Secundaria (333 Kanjis)</option>
+                            </optgroup>
+                        </select>
+
+                        <label class="block text-xs font-medium text-slate-500 mb-1">Cantidad de Kanjis a importar:</label>
+                        <select id="import-quantity" class="w-full px-4 py-2.5 border rounded-xl text-sm mb-4 bg-white">
+                            <option value="3">3 Kanjis (9 palabras) - Ritmo Diario</option>
+                            <option value="5">5 Kanjis (15 palabras)</option>
+                            <option value="10">10 Kanjis (30 palabras) - Ritmo Acelerado</option>
+                        </select>
+                    </div>
+                    <button onclick="importOfficialKanjis()" id="btn-import-grade" class="w-full py-3 bg-indigo-600 hover:bg-indigo-700 text-white font-bold rounded-xl text-sm transition shadow-sm">
+                        🔍 Buscar e Importar con IA
+                    </button>
+                </div>
+
+                <!-- Herramienta B: Importador y traductor de URL -->
+                <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-100 flex flex-col justify-between">
+                    <div>
+                        <div class="w-10 h-10 bg-emerald-50 text-emerald-600 rounded-xl flex items-center justify-center font-bold text-lg mb-4">🔗</div>
+                        <h3 class="text-lg font-bold text-slate-800 mb-1">Importar y Traducir de URL</h3>
+                        <p class="text-slate-500 text-xs mb-4">Introduce un link con vocabulario (como de Marugoto u otra web de japonés). La IA lo leerá, extraerá el vocabulario con Kanjis, Hiragana y lo traducirá.</p>
+                        
+                        <label class="block text-xs font-medium text-slate-500 mb-1">Enlace / URL de la Lista:</label>
+                        <input type="url" id="import-url" placeholder="https://ejemplo.com/vocabulario-marugoto" class="w-full px-4 py-2.5 border rounded-xl text-sm mb-4">
+                    </div>
+                    <button onclick="importFromURL()" id="btn-import-url" class="w-full py-3 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl text-sm transition shadow-sm">
+                        🌐 Extraer y Traducir con IA
+                    </button>
+                </div>
+            </div>
+
+            <!-- Panel de Logs y Carga -->
+            <div id="ai-loading-panel" class="hidden bg-slate-900 text-indigo-400 p-6 rounded-2xl border border-slate-800 shadow-lg relative overflow-hidden animate-pulse">
+                <div class="flex items-center gap-4 mb-3">
+                    <div class="animate-spin rounded-full h-6 w-6 border-b-2 border-indigo-400"></div>
+                    <p class="text-sm font-semibold text-white">Gemini está analizando y procesando los datos de forma inteligente...</p>
+                </div>
+                <div id="ai-status-log" class="text-xs font-mono text-slate-400 mt-2">
+                    Iniciando conexión con la API de Gemini...
+                </div>
+            </div>
+        </section>
+
+        <!-- SECCIÓN 4: FRASES DE CONTEXTO (CONTEXT) -->
+        <section id="sec-context" class="tab-content hidden space-y-6">
+            <!-- Panel de generación -->
+            <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-100">
+                <h2 class="text-2xl font-bold text-slate-800 mb-1">💬 Textos en Contexto con IA</h2>
+                <p class="text-slate-500 text-sm mb-5">Genera textos en japonés usando tu vocabulario aprendido. Cada texto es único e incluye traducción al español.</p>
+
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-5">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-400 tracking-wider uppercase mb-1.5">Tema</label>
+                        <select id="ctx-topic" class="w-full px-4 py-2.5 border rounded-xl text-sm bg-white focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500">
+                            <option value="vida cotidiana">🏠 Vida cotidiana</option>
+                            <option value="viajes y transporte">✈️ Viajes y transporte</option>
+                            <option value="comida y restaurantes">🍜 Comida y restaurantes</option>
+                            <option value="naturaleza y estaciones">🌸 Naturaleza y estaciones</option>
+                            <option value="escuela y estudio">📚 Escuela y estudio</option>
+                            <option value="trabajo y negocios">💼 Trabajo y negocios</option>
+                            <option value="familia y amigos">👨‍👩‍👧 Familia y amigos</option>
+                            <option value="ciudad y compras">🏙️ Ciudad y compras</option>
+                            <option value="salud y cuerpo">🏥 Salud y cuerpo</option>
+                            <option value="ocio y entretenimiento">🎮 Ocio y entretenimiento</option>
+                            <option value="clima y tiempo">⛅ Clima y tiempo</option>
+                            <option value="historia y cultura japonesa">⛩️ Historia y cultura japonesa</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-400 tracking-wider uppercase mb-1.5">Dificultad</label>
+                        <select id="ctx-level" class="w-full px-4 py-2.5 border rounded-xl text-sm bg-white focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500">
+                            <option value="simple">🟢 Simple — frases cortas y claras</option>
+                            <option value="normal" selected>🟡 Normal — mezcla natural</option>
+                            <option value="complejo">🔴 Complejo — texto literario</option>
+                        </select>
+                    </div>
+                    <div class="flex items-end">
+                        <button onclick="generateContextText()" id="btn-generate-ctx" class="w-full py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white font-bold rounded-xl transition-all shadow-sm flex items-center justify-center gap-2 text-sm">
+                            ✨ Generar texto
+                        </button>
+                    </div>
+                </div>
+
+                <div id="ctx-loading" class="hidden items-center gap-3 p-4 bg-slate-900 rounded-xl text-indigo-400 text-sm">
+                    <div class="animate-spin rounded-full h-5 w-5 border-b-2 border-indigo-400 shrink-0"></div>
+                    <span>Gemini está redactando el texto con tu vocabulario...</span>
+                </div>
+            </div>
+
+            <!-- Textos generados -->
+            <div id="context-phrases-container" class="space-y-4">
+                <div id="ctx-empty-state" class="bg-white p-10 rounded-2xl shadow-sm border border-slate-100 text-center text-slate-400">
+                    <div class="text-5xl mb-3">📖</div>
+                    <p class="font-semibold text-slate-500">Aún no has generado ningún texto</p>
+                    <p class="text-sm mt-1">Elige un tema y pulsa <strong>Generar texto</strong> para empezar.</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- SECCIÓN 5: PROGRESO (STATS) + BACKUP Y SINCRONIZACIÓN -->
+        <section id="sec-stats" class="tab-content hidden space-y-6">
+            <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
+                <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-100 text-center">
+                    <div class="text-3xl font-bold text-indigo-600" id="stat-total-kanji">0</div>
+                    <div class="text-xs text-slate-400 font-medium tracking-wider uppercase mt-1">Kanjis Activos</div>
+                </div>
+                <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-100 text-center">
+                    <div class="text-3xl font-bold text-emerald-600" id="stat-total-words">0</div>
+                    <div class="text-xs text-slate-400 font-medium tracking-wider uppercase mt-1">Palabras Totales</div>
+                </div>
+                <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-100 text-center">
+                    <div class="text-3xl font-bold text-amber-600" id="stat-pending">0</div>
+                    <div class="text-xs text-slate-400 font-medium tracking-wider uppercase mt-1">Pendientes Repaso</div>
+                </div>
+                <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-100 text-center">
+                    <div class="text-3xl font-bold text-purple-600" id="stat-mastered">0</div>
+                    <div class="text-xs text-slate-400 font-medium tracking-wider uppercase mt-1">Dominadas</div>
+                </div>
+            </div>
+
+            <!-- PANEL DE COPIAS DE SEGURIDAD Y NUBE -->
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <!-- Sincronización en la Nube con Supabase -->
+                <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-100 space-y-4">
+                    <h3 class="font-bold text-slate-900 text-base flex items-center gap-2">☁️ Sincronización en la Nube (Supabase)</h3>
+                    <p class="text-slate-500 text-xs">Guarda tu progreso en la nube de forma gratuita. Cada usuario tiene su progreso aislado y accesible desde cualquier dispositivo.</p>
+                    
+                    <div class="hidden">
+                        <input type="text" id="supabase-url" value="https://tlfrtnbmwmtenttbiqvy.supabase.co">
+                        <input type="password" id="supabase-key" value="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InRsZnJ0bmJtd210ZW50dGJpcXZ5Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzkzNTA2MDgsImV4cCI6MjA5NDkyNjYwOH0.NACKzdq7slBPaB21KWUTF_soZgrE9he_wFQ4WYkUUkM">
+                    </div>
+
+                    <!-- Panel de Usuario Supabase Auth -->
+                    <div id="supabase-auth-panel" class="p-3 bg-slate-50 border rounded-xl space-y-3">
+                        <div id="supabase-status-connected" class="hidden flex items-center justify-between">
+                            <span class="text-xs text-emerald-600 font-bold flex items-center gap-1">🟢 Conectado como: <span id="supabase-user-email" class="text-slate-700 font-medium"></span></span>
+                            <button onclick="logoutSupabase()" class="text-xs text-red-500 hover:text-red-700 underline">Cerrar Sesión</button>
+                        </div>
+                        <div id="supabase-status-disconnected" class="space-y-3">
+                            <span class="text-xs text-slate-400 font-bold block">Inicia sesión o crea tu cuenta:</span>
+                            <div class="grid grid-cols-2 gap-2" role="presentation">
+                                <input type="text" id="sb-email" name="sb-email-field" placeholder="Correo electrónico" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" class="px-2 py-1.5 text-xs border rounded-lg">
+                                <input type="password" id="sb-password" name="sb-password-field" placeholder="Contraseña" autocomplete="new-password" class="px-2 py-1.5 text-xs border rounded-lg">
+                            </div>
+                            <div class="flex gap-2">
+                                <button onclick="loginSupabase()" class="flex-1 py-1.5 bg-indigo-600 text-white rounded-lg text-xs font-semibold hover:bg-indigo-700">Entrar</button>
+                                <button onclick="signupSupabase()" class="flex-1 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-xs font-semibold">Registrarse</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Botones de Acción de Sincronización -->
+                    <div class="flex gap-2">
+                        <button onclick="syncUpload()" class="flex-1 py-2 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-bold rounded-xl transition flex items-center justify-center gap-1">
+                            📤 Subir progreso a la Nube
+                        </button>
+                        <button onclick="syncDownload()" class="flex-1 py-2 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 text-xs font-bold rounded-xl transition flex items-center justify-center gap-1">
+                            📥 Descargar progreso de Nube
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Copia de seguridad local -->
+                <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-100 space-y-4 flex flex-col justify-between">
+                    <div>
+                        <h3 class="font-bold text-slate-900 text-base flex items-center gap-2">💾 Copias de Seguridad Locales (Sin Internet)</h3>
+                        <p class="text-slate-500 text-xs">Ideal para mover tus datos manualmente entre ordenadores o el móvil sin configurar la nube. Descarga tu progreso en un archivo JSON o carga un archivo existente.</p>
+                    </div>
+                    
+                    <div class="grid grid-cols-2 gap-3 pt-4">
+                        <button onclick="exportLocalJSON()" class="py-3 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs rounded-xl transition">
+                            📥 Descargar Progreso (JSON)
+                        </button>
+                        <label class="py-3 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs rounded-xl transition text-center cursor-pointer">
+                            📤 Cargar Archivo (JSON)
+                            <input type="file" id="import-json-file" accept=".json" onchange="importLocalJSON(event)" class="hidden">
+                        </label>
+                    </div>
+                </div>
+            </div>
+
+            <!-- TABLA DE INVENTARIO COMPLETO -->
+            <div class="bg-white p-6 md:p-8 rounded-2xl shadow-sm border border-slate-100">
+                <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-4">
+                    <h2 class="text-lg font-bold text-slate-800">📋 Inventario Completo y Estado SRS</h2>
+                    <button onclick="triggerResetDatabase()" class="text-xs text-red-500 hover:text-red-700 font-semibold border border-red-200 hover:bg-red-50 px-3 py-1.5 rounded-lg transition-all">
+                        ⚠️ Reiniciar Progreso de la App
+                    </button>
+                </div>
+                
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse">
+                        <thead>
+                            <tr class="border-b border-slate-100 text-xs text-slate-400 font-bold uppercase">
+                                <th class="py-3 px-2">Kanji</th>
+                                <th class="py-3 px-2">Palabra</th>
+                                <th class="py-3 px-2">Lectura</th>
+                                <th class="py-3 px-2">Significado</th>
+                                <th class="py-3 px-2">Nivel SRS</th>
+                                <th class="py-3 px-2 text-right">Próximo Repaso</th>
+                            </tr>
+                        </thead>
+                        <tbody id="vocab-table-body" class="text-sm">
+                            <!-- Se rellena dinámicamente -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <script>
+        // Base de datos vacía — cada usuario empieza desde cero
+        const INITIAL_DB = [];
+
+        // Intervalos de tiempo SRS (Nivel 0 a 7) en milisegundos
+        const SRS_INTERVALS = [
+            0,
+            4 * 60 * 60 * 1000, 
+            12 * 60 * 60 * 1000,
+            24 * 60 * 60 * 1000,
+            2 * 24 * 60 * 60 * 1000,
+            5 * 24 * 60 * 60 * 1000,
+            12 * 24 * 60 * 60 * 1000,
+            30 * 24 * 60 * 60 * 1000
+        ];
+
+        const STAGE_NAMES = ["Sin estudiar", "Aprendiz I", "Aprendiz II", "Intermedio I", "Intermedio II", "Competente", "Gurú", "Maestro"];
+
+        let db = [];
+        let currentReviews = [];
+        let currentQuestionIndex = 0;
+        let isPracticeMode = false;
+        let sbClient = null;
+
+        // --- SISTEMA DE ALMACENAMIENTO DE SEGURIDAD (CON CONTROL DE EXCEPCIONES) ---
+        function safeGetItem(key) {
+            try {
+                return localStorage.getItem(key);
+            } catch (e) {
+                console.warn("No se pudo leer de localStorage debido a restricciones de seguridad del navegador:", e);
+                return null;
+            }
+        }
+
+        function safeSetItem(key, value) {
+            try {
+                localStorage.setItem(key, value);
+                return true;
+            } catch (e) {
+                console.warn("No se pudo escribir en localStorage debido a restricciones de seguridad del navegador:", e);
+                return false;
+            }
+        }
+
+        function safeRemoveItem(key) {
+            try {
+                localStorage.removeItem(key);
+                return true;
+            } catch (e) {
+                console.warn("No se pudo eliminar de localStorage debido a restricciones de seguridad del navegador:", e);
+                return false;
+            }
+        }
+
+        // --- SISTEMA PREMIUM DE TOASTS (Sin alerts de navegador) ---
+        function showToast(message, type = 'success') {
+            const container = document.getElementById('toast-container');
+            if (!container) return;
+            const toast = document.createElement('div');
+            toast.className = `p-4 rounded-xl shadow-lg text-white font-medium text-sm transition-all duration-300 transform translate-y-2 opacity-0 pointer-events-auto flex items-center gap-2 ${
+                type === 'success' ? 'bg-emerald-600 border border-emerald-500' : type === 'error' ? 'bg-rose-600 border border-rose-500' : 'bg-indigo-600 border border-indigo-500'
+            }`;
+            toast.innerHTML = `<span>${type === 'success' ? '✅' : type === 'error' ? '❌' : 'ℹ️'}</span> <span>${message}</span>`;
+            container.appendChild(toast);
+            
+            setTimeout(() => {
+                toast.classList.remove('translate-y-2', 'opacity-0');
+            }, 10);
+            
+            setTimeout(() => {
+                toast.classList.add('translate-y-2', 'opacity-0');
+                setTimeout(() => toast.remove(), 300);
+            }, 4000);
+        }
+
+        // --- SISTEMA PREMIUM DE DIÁLOGOS DE CONFIRMACIÓN ---
+        let confirmCallback = null;
+        function showConfirm(text, callback) {
+            const modal = document.getElementById('custom-confirm-modal');
+            const confirmText = document.getElementById('confirm-modal-text');
+            if (modal && confirmText) {
+                confirmText.innerText = text;
+                modal.classList.remove('hidden');
+                confirmCallback = callback;
+            }
+        }
+
+        document.getElementById('confirm-cancel-btn').onclick = function() {
+            const modal = document.getElementById('custom-confirm-modal');
+            if (modal) modal.classList.add('hidden');
+            confirmCallback = null;
+        };
+
+        document.getElementById('confirm-ok-btn').onclick = function() {
+            const modal = document.getElementById('custom-confirm-modal');
+            if (modal) modal.classList.add('hidden');
+            if (confirmCallback) confirmCallback();
+            confirmCallback = null;
+        };
+
+        // --- INICIALIZACIÓN PROTEGIDA Y RESISTENTE A CRASHES ---
+        function getWritingInput() {
+            const wrapper = document.getElementById('writing-input-wrapper');
+            let inp = document.getElementById('writing-input');
+            if (!inp && wrapper) {
+                inp = document.createElement('input');
+                inp.id = 'writing-input';
+                inp.type = 'text';
+                inp.setAttribute('autocomplete', 'off');
+                inp.setAttribute('autocorrect', 'off');
+                inp.setAttribute('autocapitalize', 'off');
+                inp.setAttribute('spellcheck', 'false');
+                inp.setAttribute('data-form-type', 'other');
+                inp.setAttribute('data-lpignore', 'true');
+                inp.setAttribute('data-1p-ignore', 'true');
+                inp.setAttribute('role', 'presentation');
+                inp.placeholder = 'Escribe aquí...';
+                inp.className = 'w-full px-4 py-3 border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 text-lg tracking-wider text-center font-medium';
+                inp.onkeydown = function(e) { if (e.key === 'Enter') submitWritingAnswer(); };
+                wrapper.appendChild(inp);
+            }
+            return inp;
+        }
+
+        window.onload = function() {
+            // Protección de parseo crítico de LocalStorage
+            const savedData = safeGetItem('kanji_srs_official_db2');
+            try {
+                if (savedData) {
+                    const parsed = JSON.parse(savedData);
+                    if (Array.isArray(parsed) && parsed.length > 0) {
+                        db = parsed;
+                    } else {
+                        db = JSON.parse(JSON.stringify(INITIAL_DB));
+                        saveToLocalStorage();
+                    }
+                } else {
+                    db = JSON.parse(JSON.stringify(INITIAL_DB));
+                    saveToLocalStorage();
+                }
+            } catch (error) {
+                console.error("Error crítico parseando localStorage, restaurando base inicial segura:", error);
+                db = JSON.parse(JSON.stringify(INITIAL_DB));
+                saveToLocalStorage();
+            }
+
+            const options = { year: 'numeric', month: 'long', day: 'numeric', weekday: 'long' };
+            const dateEl = document.getElementById('current-date');
+            if (dateEl) {
+                dateEl.innerText = new Date().toLocaleDateString('es-ES', options);
+            }
+
+            // Cargar API Key y Modelo de Gemini guardados de forma segura
+            const savedKey = safeGetItem('kanji_srs_gemini_api_key');
+            const apiKeyInput = document.getElementById('gemini-api-key');
+            if (savedKey && apiKeyInput) {
+                apiKeyInput.value = savedKey;
+            }
+            
+            const savedModel = safeGetItem('kanji_srs_gemini_model');
+            const modelSelect = document.getElementById('gemini-model');
+            if (savedModel && modelSelect) {
+                modelSelect.value = savedModel;
+            }
+
+            // Arrancar de forma segura el resto de submódulos
+            try {
+                initSupabase();
+            } catch (e) {
+                console.error("Error cargando Supabase en el inicio:", e);
+            }
+
+            try {
+                updateBadgesAndUI();
+            } catch (e) {
+                console.error("Error actualizando indicadores visuales:", e);
+            }
+
+            try {
+                initReviews();
+            } catch (e) {
+                console.error("Error arrancando cola de repasos:", e);
+            }
+        };
+
+        function saveToLocalStorage() {
+            safeSetItem('kanji_srs_official_db2', JSON.stringify(db));
+        }
+
+        function saveApiKey() {
+            const el = document.getElementById('gemini-api-key');
+            if (el) {
+                safeSetItem('kanji_srs_gemini_api_key', el.value.trim());
+            }
+        }
+
+        function saveModel() {
+            const el = document.getElementById('gemini-model');
+            if (el) {
+                safeSetItem('kanji_srs_gemini_model', el.value);
+            }
+        }
+
+        function saveSupabaseSettings() {
+            const urlEl = document.getElementById('supabase-url');
+            const keyEl = document.getElementById('supabase-key');
+            if (urlEl && keyEl) {
+                safeSetItem('kanji_srs_supabase_url', urlEl.value.trim());
+                safeSetItem('kanji_srs_supabase_key', keyEl.value.trim());
+                initSupabase();
+            }
+        }
+
+        function triggerResetDatabase() {
+            showConfirm("¿Estás seguro de que quieres borrar tu progreso? Se reiniciará todo el historial SRS local.", function() {
+                safeRemoveItem('kanji_srs_official_db2');
+                location.reload();
+            });
+        }
+
+        // --- COPIA DE SEGURIDAD LOCAL (EXPORTAR / IMPORTAR) ---
+        function exportLocalJSON() {
+            const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(db));
+            const downloadAnchor = document.createElement('a');
+            downloadAnchor.setAttribute("href", dataStr);
+            downloadAnchor.setAttribute("download", `srs_kanji_backup_${Date.now()}.json`);
+            document.body.appendChild(downloadAnchor);
+            downloadAnchor.click();
+            downloadAnchor.remove();
+            showToast("Copia de seguridad local descargada correctamente.", "success");
+        }
+
+        function importLocalJSON(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    const importedDb = JSON.parse(e.target.result);
+                    if (Array.isArray(importedDb)) {
+                        db = importedDb;
+                        saveToLocalStorage();
+                        updateBadgesAndUI();
+                        renderStats();
+                        showToast("¡Base de datos importada correctamente!", "success");
+                    } else {
+                        showToast("El archivo seleccionado no tiene un formato válido de base de datos.", "error");
+                    }
+                } catch (error) {
+                    showToast("Error al parsear el archivo JSON.", "error");
+                }
+            };
+            reader.readAsText(file);
+        }
+
+        // --- INTEGRACIÓN Y SINCRONIZACIÓN SUPABASE (NUBE) ---
+        const SUPABASE_URL = 'https://tlfrtnbmwmtenttbiqvy.supabase.co';
+        const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InRsZnJ0bmJtd210ZW50dGJpcXZ5Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzkzNTA2MDgsImV4cCI6MjA5NDkyNjYwOH0.NACKzdq7slBPaB21KWUTF_soZgrE9he_wFQ4WYkUUkM';
+
+        function initSupabase() {
+            if (window.supabase) {
+                try {
+                    sbClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+                    checkSupabaseSession();
+                } catch (e) {
+                    console.error("Error inicializando cliente de Supabase", e);
+                    setCloudStatusUI(false);
+                }
+            } else {
+                setCloudStatusUI(false);
+            }
+        }
+
+        async function checkSupabaseSession() {
+            if (!sbClient) return;
+            try {
+                const { data: { session }, error } = await sbClient.auth.getSession();
+                if (session && session.user) {
+                    showSupabaseConnected(session.user.email);
+                    setCloudStatusUI(true, session.user.email);
+                    // Carga automática del progreso al recuperar sesión
+                    await syncDownload();
+                } else {
+                    showSupabaseDisconnected();
+                    setCloudStatusUI(false);
+                }
+            } catch (e) {
+                console.error("Error comprobando sesión de Supabase:", e);
+                setCloudStatusUI(false);
+            }
+        }
+
+        function setCloudStatusUI(isConnected, email = "") {
+            const dot = document.getElementById('connection-indicator-dot');
+            const text = document.getElementById('connection-indicator-text');
+            const btn = document.getElementById('quick-login-btn');
+            const emailInd = document.getElementById('session-indicator-email');
+
+            if (!dot || !text || !btn || !emailInd) return;
+
+            if (isConnected) {
+                dot.className = "w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse";
+                text.innerText = "Sincronizado con la Nube (Seguro y Multiusuario)";
+                emailInd.innerText = email;
+                emailInd.classList.remove('hidden');
+                btn.innerText = "☁️ Gestionar Cuenta / Ver Perfil";
+            } else {
+                dot.className = "w-2.5 h-2.5 rounded-full bg-amber-500 animate-pulse";
+                text.innerText = "Modo Local (Progreso guardado solo en este navegador)";
+                emailInd.classList.add('hidden');
+                btn.innerText = "☁️ Iniciar Sesión / Configurar Nube";
+            }
+        }
+
+        function showSupabaseConnected(email) {
+            const connectedPanel = document.getElementById('supabase-status-connected');
+            const disconnectedPanel = document.getElementById('supabase-status-disconnected');
+            const userEmail = document.getElementById('supabase-user-email');
+
+            if (connectedPanel && disconnectedPanel && userEmail) {
+                connectedPanel.classList.remove('hidden');
+                disconnectedPanel.classList.add('hidden');
+                userEmail.innerText = email;
+            }
+        }
+
+        function showSupabaseDisconnected() {
+            const connectedPanel = document.getElementById('supabase-status-connected');
+            const disconnectedPanel = document.getElementById('supabase-status-disconnected');
+
+            if (connectedPanel && disconnectedPanel) {
+                connectedPanel.classList.add('hidden');
+                disconnectedPanel.classList.remove('hidden');
+            }
+        }
+
+        async function signupSupabase() {
+            if (!sbClient) { showToast("Primero introduce tu URL y Key de Supabase.", "error"); return; }
+            const email = document.getElementById('sb-email').value.trim();
+            const password = document.getElementById('sb-password').value.trim();
+
+            if (!email || !password) { showToast("Rellena email y contraseña para registrarte.", "error"); return; }
+
+            try {
+                const { data, error } = await sbClient.auth.signUp({ email, password });
+                if (error) {
+                    showToast(error.message, "error");
+                } else {
+                    showToast("¡Registro completo! Inicia sesión para guardar tus datos.", "success");
+                }
+            } catch (e) {
+                showToast("Falta registrar usuario.", "error");
+            }
+        }
+
+        async function loginSupabase() {
+            if (!sbClient) { showToast("Primero introduce tu URL y Key de Supabase.", "error"); return; }
+            const email = document.getElementById('sb-email').value.trim();
+            const password = document.getElementById('sb-password').value.trim();
+
+            try {
+                const { data, error } = await sbClient.auth.signInWithPassword({ email, password });
+                if (error) {
+                    showToast(error.message, "error");
+                } else {
+                    showSupabaseConnected(data.user.email);
+                    setCloudStatusUI(true, data.user.email);
+                    showToast("Sesión iniciada correctamente. Descargando datos de la nube...", "success");
+                    await syncDownload();
+                }
+            } catch (e) {
+                showToast("Fallo al iniciar sesión.", "error");
+            }
+        }
+
+        async function logoutSupabase() {
+            if (!sbClient) return;
+            try {
+                await sbClient.auth.signOut();
+                showSupabaseDisconnected();
+                setCloudStatusUI(false);
+                showToast("Sesión de la nube cerrada. Volviendo a modo local.", "info");
+            } catch (e) {
+                console.error(e);
+            }
+        }
+
+        async function syncUploadSilent() {
+            if (!sbClient) return;
+            try {
+                const { data: { user } } = await sbClient.auth.getUser();
+                if (!user) return;
+                await sbClient.from('srs_progress').upsert({
+                    user_id: user.id,
+                    vocab_db: db,
+                    updated_at: new Date()
+                });
+            } catch (e) {
+                console.warn("Error en sincronización silenciosa:", e);
+            }
+        }
+
+        async function syncUpload() {
+            if (!sbClient) { showToast("Supabase no está configurado.", "error"); return; }
+            try {
+                const { data: { user } } = await sbClient.auth.getUser();
+                if (!user) { showToast("Debes iniciar sesión para subir el progreso.", "error"); return; }
+
+                const { error } = await sbClient
+                    .from('srs_progress')
+                    .upsert({ 
+                        user_id: user.id, 
+                        vocab_db: db,
+                        updated_at: new Date()
+                    });
+
+                if (error) {
+                    showToast("Falta crear la tabla 'srs_progress' en Supabase.", "error");
+                    console.error(error);
+                } else {
+                    showToast("¡Progreso guardado y sincronizado en la nube con éxito!", "success");
+                }
+            } catch (e) {
+                showToast("Error de comunicación al subir progreso.", "error");
+            }
+        }
+
+        async function syncDownload() {
+            if (!sbClient) { showToast("Supabase no está configurado.", "error"); return; }
+            try {
+                const { data: { user } } = await sbClient.auth.getUser();
+                if (!user) { showToast("Debes iniciar sesión para descargar tu progreso.", "error"); return; }
+
+                const { data, error } = await sbClient
+                    .from('srs_progress')
+                    .select('vocab_db')
+                    .eq('user_id', user.id)
+                    .maybeSingle();
+
+                if (error) {
+                    showToast("Error al descargar el progreso de la nube.", "error");
+                    console.error(error);
+                } else if (data && data.vocab_db) {
+                    db = data.vocab_db;
+                    saveToLocalStorage();
+                    updateBadgesAndUI();
+                    renderStats();
+                    showToast("¡Sincronización completa! Se cargó tu progreso desde la nube.", "success");
+                } else {
+                    showToast("No tienes datos guardados en la nube aún. Subiremos tu progreso actual.", "info");
+                    await syncUpload();
+                }
+            } catch (e) {
+                showToast("Error de comunicación al descargar el progreso.", "error");
+            }
+        }
+
+        // --- SISTEMA DE PESTAÑAS ---
+        function switchTab(tabId) {
+            document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hidden'));
+            const sec = document.getElementById(`sec-${tabId}`);
+            if (sec) sec.classList.remove('hidden');
+
+            document.querySelectorAll('button[id^="tab-"]').forEach(btn => {
+                btn.className = "flex-1 min-w-[120px] py-3 px-2 text-center rounded-lg font-semibold text-slate-500 border-b-2 border-transparent transition-all hover:bg-slate-50 hover:text-slate-700 text-sm md:text-base";
+            });
+
+            const activeBtn = document.getElementById(`tab-${tabId}`);
+            if (activeBtn) {
+                activeBtn.className = "flex-1 min-w-[120px] py-3 px-2 text-center rounded-lg font-semibold border-b-2 text-indigo-600 bg-indigo-50/50 border-indigo-600 transition-all text-sm md:text-base";
+            }
+
+            if (tabId === 'stats') {
+                renderStats();
+            }
+            if (tabId === 'study') {
+                renderStudySection();
+            }
+            if (tabId === 'test') {
+                initReviews();
+            }
+        }
+
+        // --- GESTIÓN DE REPASOS (SRS) ---
+        function initReviews() {
+            const now = Date.now();
+            currentReviews = db.filter(item => item.status === 'active' && item.due <= now);
+            isPracticeMode = false;
+
+            const badge = document.getElementById('review-badge');
+            const noRev = document.getElementById('no-reviews');
+            const box = document.getElementById('test-box');
+
+            if (currentReviews.length > 0) {
+                if (badge) {
+                    badge.innerText = currentReviews.length;
+                    badge.classList.remove('hidden');
+                }
+                const label = document.getElementById('session-type-label');
+                if (label) label.innerText = "Repaso Diario SRS";
+                if (box) box.classList.remove('hidden');
+                if (noRev) noRev.classList.add('hidden');
+                startTest();
+            } else {
+                if (badge) badge.classList.add('hidden');
+                if (box) box.classList.add('hidden');
+                if (noRev) noRev.classList.remove('hidden');
+            }
+        }
+
+        function forceReviewAll() {
+            currentReviews = db.filter(item => item.status === 'active');
+            if (currentReviews.length === 0) {
+                showToast("Primero debes activar o estudiar nuevos Kanjis.", "error");
+                return;
+            }
+            isPracticeMode = true;
+            const label = document.getElementById('session-type-label');
+            if (label) label.innerText = "Práctica General (Sin impacto SRS)";
+            startTest();
+        }
+
+        function startTest() {
+            currentQuestionIndex = 0;
+            currentReviews.sort(() => Math.random() - 0.5);
+            const noRev = document.getElementById('no-reviews');
+            if (noRev) noRev.classList.add('hidden');
+            const box = document.getElementById('test-box');
+            if (box) box.classList.remove('hidden');
+            showQuestion();
+        }
+
+        function showQuestion() {
+            if (currentQuestionIndex >= currentReviews.length) {
+                finishTest();
+                return;
+            }
+
+            const item = currentReviews[currentQuestionIndex];
+            
+            const progressText = document.getElementById('test-progress');
+            if (progressText) progressText.innerText = `Pregunta ${currentQuestionIndex + 1} de ${currentReviews.length}`;
+            
+            const progressBar = document.getElementById('test-progress-bar');
+            if (progressBar) {
+                const progressPct = ((currentQuestionIndex) / currentReviews.length) * 100;
+                progressBar.style.width = `${progressPct}%`;
+            }
+
+            const fbox = document.getElementById('feedback-box');
+            if (fbox) fbox.className = "hidden p-4 rounded-xl text-center font-bold mb-6";
+            
+            const btnNext = document.getElementById('btn-next');
+            if (btnNext) btnNext.classList.add('hidden');
+            
+            const optCont = document.getElementById('options-container');
+            if (optCont) optCont.innerHTML = '';
+            
+            const writCont = document.getElementById('writing-container');
+            if (writCont) writCont.classList.add('hidden');
+            
+            const writInput = getWritingInput();
+            if (writInput) writInput.value = '';
+
+            const quizMode = currentQuestionIndex % 3;
+
+            if (quizMode === 0) {
+                // TIPO 1: Opción Múltiple
+                const badge = document.getElementById('question-type-badge');
+                if (badge) {
+                    badge.innerText = "Opción Múltiple";
+                    badge.className = "absolute top-3 left-3 px-2.5 py-1 bg-indigo-100 text-indigo-700 text-xs font-semibold rounded-md";
+                }
+                
+                const qKanji = document.getElementById('question-kanji');
+                if (qKanji) qKanji.innerText = item.jp;
+                
+                const qPrompt = document.getElementById('question-prompt');
+                if (qPrompt) qPrompt.innerText = "¿Cuál es la lectura correcta de esta palabra?";
+
+                let options = [item.reading];
+                let otherReadings = db.filter(w => w.reading !== item.reading).map(w => w.reading);
+                
+                otherReadings.sort(() => Math.random() - 0.5);
+                options.push(otherReadings[0] || "❌", otherReadings[1] || "🚫");
+                options.sort(() => Math.random() - 0.5);
+
+                options.forEach(opt => {
+                    const btn = document.createElement('button');
+                    btn.className = "py-4 px-6 bg-slate-50 border-2 border-slate-200 hover:border-indigo-400 hover:bg-indigo-50 font-bold text-lg rounded-xl transition-all duration-150 text-slate-700";
+                    btn.innerText = opt;
+                    btn.onclick = () => checkOptionAnswer(opt, item.reading, btn);
+                    if (optCont) optCont.appendChild(btn);
+                });
+                if (optCont) optCont.classList.remove('hidden');
+            } 
+            else if (quizMode === 1) {
+                // TIPO 2: Escritura de Kanji
+                const badge = document.getElementById('question-type-badge');
+                if (badge) {
+                    badge.innerText = "Escritura de Kanji";
+                    badge.className = "absolute top-3 left-3 px-2.5 py-1 bg-amber-100 text-amber-700 text-xs font-semibold rounded-md";
+                }
+                
+                const qKanji = document.getElementById('question-kanji');
+                if (qKanji) qKanji.innerText = `「${item.reading}」`;
+                
+                const qPrompt = document.getElementById('question-prompt');
+                if (qPrompt) qPrompt.innerText = `Escribe esta palabra en japonés (con sus Kanjis). Definición: "${item.meaning}"`;
+
+                if (optCont) optCont.classList.add('hidden');
+                if (writCont) writCont.classList.remove('hidden');
+                
+                const wl = document.getElementById('writing-label');
+                if (wl) wl.innerText = "Escribe la palabra con su Kanji correspondiente:";
+                
+                setTimeout(() => {
+                    const inp = getWritingInput();
+                    if (inp) inp.focus();
+                }, 100);
+            } 
+            else {
+                // TIPO 3: Lectura en Hiragana (¡NUEVO!)
+                const badge = document.getElementById('question-type-badge');
+                if (badge) {
+                    badge.innerText = "Lectura en Hiragana";
+                    badge.className = "absolute top-3 left-3 px-2.5 py-1 bg-emerald-100 text-emerald-700 text-xs font-semibold rounded-md";
+                }
+                
+                const qKanji = document.getElementById('question-kanji');
+                if (qKanji) qKanji.innerText = item.jp;
+                
+                const qPrompt = document.getElementById('question-prompt');
+                if (qPrompt) qPrompt.innerText = `Escribe la lectura completa de esta palabra en Hiragana (sin Kanji). Significado: "${item.meaning}"`;
+
+                if (optCont) optCont.classList.add('hidden');
+                if (writCont) writCont.classList.remove('hidden');
+                
+                const wl = document.getElementById('writing-label');
+                if (wl) wl.innerText = "Escribe la lectura en Hiragana:";
+                
+                setTimeout(() => {
+                    const inp = getWritingInput();
+                    if (inp) inp.focus();
+                }, 100);
+            }
+        }
+
+        function checkOptionAnswer(selected, correct, button) {
+            const btns = document.getElementById('options-container').getElementsByTagName('button');
+            for(let btn of btns) {
+                btn.disabled = true;
+                if(btn.innerText === correct) {
+                    btn.className = "py-4 px-6 bg-emerald-50 border-2 border-emerald-500 text-emerald-700 font-bold text-lg rounded-xl";
+                } else if(btn === button) {
+                    btn.className = "py-4 px-6 bg-rose-50 border-2 border-rose-500 text-rose-700 font-bold text-lg rounded-xl";
+                } else {
+                    btn.className = "py-4 px-6 bg-slate-100 border-2 border-slate-200 text-slate-400 font-bold text-lg rounded-xl opacity-50";
+                }
+            }
+            processResult(selected === correct);
+        }
+
+        function normalizeJP(str) {
+            // Normaliza para comparación: quita espacios, convierte katakana a hiragana
+            return str.trim()
+                .replace(/\s/g, '')
+                .replace(/[ァ-ヶ]/g, ch => String.fromCharCode(ch.charCodeAt(0) - 0x60));
+        }
+
+        function isAnswerCorrect(inputVal, item, quizMode) {
+            const input = normalizeJP(inputVal);
+            if (!input) return false;
+
+            if (quizMode === 1) {
+                // Pregunta: escribe el kanji. Aceptar: kanji exacto O lectura en hiragana
+                return input === normalizeJP(item.jp) || input === normalizeJP(item.reading);
+            } else {
+                // Pregunta: escribe la lectura. Aceptar: hiragana O el kanji completo
+                return input === normalizeJP(item.reading) || input === normalizeJP(item.jp);
+            }
+        }
+
+        function submitWritingAnswer() {
+            const inputVal = getWritingInput()?.value.trim() || '';
+            const item = currentReviews[currentQuestionIndex];
+            const quizMode = currentQuestionIndex % 3;
+
+            const isCorrect = isAnswerCorrect(inputVal, item, quizMode);
+
+            // Mostrar siempre ambas formas válidas en el feedback
+            const validAnswers = [...new Set([item.jp, item.reading])].join(' / ');
+
+            const feedback = document.getElementById('feedback-box');
+            if (feedback) {
+                feedback.classList.remove('hidden');
+
+                if (isCorrect) {
+                    feedback.className = "p-4 rounded-xl text-center font-bold mb-6 bg-emerald-100 text-emerald-800";
+                    feedback.innerText = "¡Excelente! 🎉 Respuesta Correcta.";
+                } else {
+                    feedback.className = "p-4 rounded-xl text-center font-bold mb-6 bg-rose-100 text-rose-800";
+                    feedback.innerHTML = `Incorrecto 😢. Escribiste: <span class="text-lg font-bold">${inputVal || '(vacío)'}</span><br>Respuestas válidas: <span class="text-xl font-bold">${validAnswers}</span>`;
+                }
+            }
+
+            const writCont = document.getElementById('writing-container');
+            if (writCont) writCont.classList.add('hidden');
+            processResult(isCorrect);
+        }
+
+        function processResult(isCorrect) {
+            const item = currentReviews[currentQuestionIndex];
+            
+            if (!isPracticeMode) {
+                const dbItem = db.find(w => w.jp === item.jp);
+                if (dbItem) {
+                    if (isCorrect) {
+                        dbItem.srsLevel = Math.min(dbItem.srsLevel + 1, 7);
+                    } else {
+                        dbItem.srsLevel = Math.max(dbItem.srsLevel - 1, 1);
+                    }
+                    dbItem.due = Date.now() + SRS_INTERVALS[dbItem.srsLevel];
+                }
+                saveToLocalStorage();
+                if (sbClient) syncUploadSilent();
+            }
+            const btnNext = document.getElementById('btn-next');
+            if (btnNext) btnNext.classList.remove('hidden');
+        }
+
+        function nextQuestion() {
+            currentQuestionIndex++;
+            showQuestion();
+        }
+
+        function finishTest() {
+            const progressBar = document.getElementById('test-progress-bar');
+            if (progressBar) progressBar.style.width = `100%`;
+            
+            const testBox = document.getElementById('test-box');
+            if (testBox) {
+                testBox.innerHTML = `
+                    <div class="text-center py-8">
+                        <div class="text-6xl mb-4">🏆</div>
+                        <h2 class="text-2xl font-bold text-slate-800 mb-2">¡Sesión de Repaso Completada!</h2>
+                        <p class="text-slate-500 mb-6">El algoritmo SRS ha guardado tus respuestas para programar los próximos plazos de revisión.</p>
+                        <button onclick="location.reload()" class="px-6 py-3 bg-indigo-600 hover:bg-indigo-700 text-white font-bold rounded-xl transition-all shadow-md">
+                            Volver al Panel Principal
+                        </button>
+                    </div>
+                `;
+            }
+            updateBadgesAndUI();
+        }
+
+        // --- SECCIÓN: ESTUDIAR NUEVOS KANJIS ---
+        function renderStudySection() {
+            const container = document.getElementById('new-kanji-list');
+            if (!container) return;
+            container.innerHTML = '';
+
+            const lockedKanjis = db.filter(item => item.status === 'locked');
+
+            if (lockedKanjis.length === 0) {
+                container.innerHTML = `
+                    <div class="text-center py-10 bg-slate-50 rounded-2xl border border-dashed border-slate-200">
+                        <p class="text-4xl mb-2">🎓</p>
+                        <p class="font-bold text-slate-700 text-lg">¡No hay palabras bloqueadas!</p>
+                        <p class="text-slate-500 text-sm">Añade más palabras con la caja manual de arriba o dirígete a la pestaña del Importador IA.</p>
+                    </div>
+                `;
+                return;
+            }
+
+            const kanjiGroups = {};
+            lockedKanjis.forEach(item => {
+                if (!kanjiGroups[item.kanji]) {
+                    kanjiGroups[item.kanji] = [];
+                }
+                kanjiGroups[item.kanji].push(item);
+            });
+
+            const kanjisToStudy = Object.keys(kanjiGroups).slice(0, 3);
+
+            kanjisToStudy.forEach(kanjiChar => {
+                const words = kanjiGroups[kanjiChar];
+                
+                const card = document.createElement('div');
+                card.className = "p-5 bg-slate-50 rounded-2xl border border-slate-200/60 shadow-sm relative";
+                
+                let wordsHtml = '';
+                words.forEach(w => {
+                    wordsHtml += `
+                        <div class="bg-white p-3 rounded-xl border border-slate-100 flex flex-col sm:flex-row justify-between sm:items-center gap-2 shadow-sm transition-all hover:border-slate-300">
+                            <div>
+                                <span class="font-bold text-lg text-slate-800">${w.jp}</span>
+                                <span class="text-xs text-indigo-600 font-medium ml-2 bg-indigo-50 px-2 py-0.5 rounded-md">${w.reading}</span>
+                                <p class="text-slate-500 text-xs mt-0.5">${w.meaning}</p>
+                            </div>
+                            <button onclick="skipWordStudy('${w.jp}')" class="px-3 py-1 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-700 text-xs font-bold rounded-lg transition-all flex items-center gap-1 shrink-0 self-end sm:self-center" title="Marcar como ya estudiado y excluir del ciclo">
+                                ✔️ Ya me la sé
+                            </button>
+                        </div>
+                    `;
+                });
+
+                card.innerHTML = `
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4 pb-3 border-b border-slate-200/50">
+                        <div class="flex items-center gap-3">
+                            <div class="kanji-font text-4xl bg-white w-14 h-14 rounded-xl shadow-sm flex items-center justify-center border border-indigo-100 font-bold text-indigo-600">${kanjiChar}</div>
+                            <div>
+                                <h3 class="font-bold text-slate-800 text-lg">Kanji: ${kanjiChar}</h3>
+                                <p class="text-slate-400 text-xs">Aprende estas palabras clave</p>
+                            </div>
+                        </div>
+                        <button onclick="skipKanjiStudy('${kanjiChar}')" class="text-xs bg-indigo-100 hover:bg-indigo-200 text-indigo-700 border border-indigo-200 px-3 py-1.5 rounded-xl font-bold transition flex items-center justify-center gap-1 self-start sm:self-center">
+                            🎓 Dominar Kanji Completo
+                        </button>
+                    </div>
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+                        ${wordsHtml}
+                    </div>
+                `;
+                container.appendChild(card);
+            });
+        }
+
+        function skipWordStudy(wordJp) {
+            const item = db.find(w => w.jp === wordJp);
+            if (item) {
+                item.status = 'active';
+                item.srsLevel = 7; 
+                item.due = Date.now() + 365 * 10 * 24 * 60 * 60 * 1000; 
+                saveToLocalStorage();
+                if (sbClient) syncUpload();
+                renderStudySection();
+                updateBadgesAndUI();
+                showToast(`"${wordJp}" marcada como dominada y descartada del repaso.`, "success");
+            }
+        }
+
+        function skipKanjiStudy(kanjiChar) {
+            showConfirm(`¿Quieres marcar todo el Kanji "${kanjiChar}" y sus palabras como ya dominados para que no aparezcan en el repaso?`, function() {
+                let count = 0;
+                db.forEach(item => {
+                    if (item.kanji === kanjiChar && item.status === 'locked') {
+                        item.status = 'active';
+                        item.srsLevel = 7; 
+                        item.due = Date.now() + 365 * 10 * 24 * 60 * 60 * 1000; 
+                        count++;
+                    }
+                });
+                saveToLocalStorage();
+                if (sbClient) syncUpload();
+                renderStudySection();
+                updateBadgesAndUI();
+                showToast(`¡Kanji ${kanjiChar} y sus ${count} palabras marcadas como dominados!`, "success");
+            });
+        }
+
+        function addManualWord() {
+            const kanji = document.getElementById('manual-kanji').value.trim();
+            const jp = document.getElementById('manual-word').value.trim();
+            const reading = document.getElementById('manual-reading').value.trim();
+            const meaning = document.getElementById('manual-meaning').value.trim();
+
+            if (!kanji || !jp || !reading || !meaning) {
+                showToast("Por favor, rellena todos los campos.", "error");
+                return;
+            }
+
+            const newWord = {
+                kanji: kanji,
+                jp: jp,
+                reading: reading,
+                meaning: meaning,
+                srsLevel: 0,
+                due: 0,
+                status: 'locked'
+            };
+
+            db.push(newWord);
+            saveToLocalStorage();
+            if (sbClient) syncUpload();
+
+            document.getElementById('manual-kanji').value = '';
+            document.getElementById('manual-word').value = '';
+            document.getElementById('manual-reading').value = '';
+            document.getElementById('manual-meaning').value = '';
+
+            showToast("¡Palabra añadida con éxito! Ya la puedes estudiar abajo.", "success");
+            renderStudySection();
+            updateBadgesAndUI();
+        }
+
+        function activateNewKanjis() {
+            const lockedKanjis = db.filter(item => item.status === 'locked');
+            if (lockedKanjis.length === 0) {
+                showToast("No hay más Kanjis para estudiar.", "error");
+                return;
+            }
+
+            const kanjiGroups = {};
+            lockedKanjis.forEach(item => {
+                if (!kanjiGroups[item.kanji]) kanjiGroups[item.kanji] = [];
+                kanjiGroups[item.kanji].push(item);
+            });
+
+            const kanjisToStudy = Object.keys(kanjiGroups).slice(0, 3);
+            let count = 0;
+
+            db.forEach(item => {
+                if (kanjisToStudy.includes(item.kanji) && item.status === 'locked') {
+                    item.status = 'active';
+                    item.srsLevel = 1;
+                    item.due = Date.now();
+                    count++;
+                }
+            });
+
+            saveToLocalStorage();
+            if (sbClient) syncUpload();
+            showToast(`¡Se han activado ${kanjisToStudy.length} Kanjis (${count} palabras) al ciclo SRS!`, "success");
+            updateBadgesAndUI();
+            switchTab('test');
+        }
+
+        // --- SECCIÓN: IMPORTADOR INTELIGENTE (IA - GEMINI) ---
+        async function callGemini(prompt, grounding = false) {
+            const apiKeyInput = document.getElementById('gemini-api-key');
+            const apiKey = apiKeyInput ? apiKeyInput.value.trim() : "";
+            
+            if (!apiKey) {
+                throw new Error("API Key no encontrada. Por favor, introduce tu API Key de Gemini en el panel de configuración de arriba.");
+            }
+
+            const modelSelect = document.getElementById('gemini-model');
+            const selectedModel = modelSelect ? modelSelect.value : "gemini-2.5-flash";
+            const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/${selectedModel}:generateContent?key=${apiKey}`;
+
+            const payload = {
+                contents: [{ parts: [{ text: prompt }] }],
+                generationConfig: {}
+            };
+
+            if (grounding) {
+                payload.tools = [{ "google_search": {} }];
+            } else {
+                payload.generationConfig.responseMimeType = "application/json";
+                payload.generationConfig.responseSchema = {
+                    type: "ARRAY",
+                    description: "Lista de vocablos japoneses con su traducción al español",
+                    items: {
+                        type: "OBJECT",
+                        properties: {
+                            kanji: { type: "STRING", description: "Kanji de referencia de un solo carácter" },
+                            jp: { type: "STRING", description: "Palabra japonesa completa" },
+                            reading: { type: "STRING", description: "Lectura completa en Hiragana" },
+                            meaning: { type: "STRING", description: "Traducción fiel al español" }
+                        },
+                        required: ["kanji", "jp", "reading", "meaning"]
+                    }
+                };
+            }
+
+            async function fetchWithRetry(url, options, maxRetries = 4, delay = 1500) {
+                const logBox = document.getElementById('ai-status-log');
+                for (let i = 0; i < maxRetries; i++) {
+                    try {
+                        const response = await fetch(url, options);
+                        
+                        if (response.status === 503 || response.status === 429) {
+                            const backoff = delay * Math.pow(2, i);
+                            const msg = `⚠️ Google Gemini está saturado (Error ${response.status}). Reintentando automáticamente en ${Math.round(backoff/1000)}s... (Intento ${i + 1}/${maxRetries})`;
+                            console.warn(msg);
+                            if (logBox) logBox.innerText = msg;
+                            await new Promise(resolve => setTimeout(resolve, backoff));
+                            continue;
+                        }
+                        return response;
+                    } catch (err) {
+                        if (i === maxRetries - 1) throw err;
+                        const backoff = delay * Math.pow(2, i);
+                        if (logBox) logBox.innerText = `Error de red. Reintentando conexión en ${Math.round(backoff/1000)}s...`;
+                        await new Promise(resolve => setTimeout(resolve, backoff));
+                    }
+                }
+                return fetch(url, options);
+            }
+
+            const response = await fetchWithRetry(apiUrl, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+            });
+
+            if (!response.ok) {
+                const errorData = await response.json().catch(() => ({}));
+                const detailMsg = errorData.error?.message || "Fallo desconocido en la API.";
+                
+                if (response.status === 503) {
+                    throw new Error(`Los servidores de Google Gemini están experimentando una alta demanda temporal en tu zona. Te recomendamos cambiar de modelo en la pestaña superior de configuración o reintentarlo en unos minutos.`);
+                }
+                throw new Error(`${detailMsg} (Código de error: ${response.status})`);
+            }
+
+            const result = await response.json();
+            const candidate = result.candidates?.[0];
+            const text = candidate?.content?.parts?.[0]?.text;
+            if (!text) {
+                throw new Error("La respuesta de la IA no tiene el formato esperado o está vacía.");
+            }
+
+            if (grounding) {
+                try {
+                    const cleanedText = text.replace(/```json/g, '').replace(/```/g, '').trim();
+                    const jsonStart = cleanedText.indexOf('[');
+                    const jsonEnd = cleanedText.lastIndexOf(']') + 1;
+                    if (jsonStart !== -1 && jsonEnd !== -1) {
+                        return JSON.parse(cleanedText.substring(jsonStart, jsonEnd));
+                    }
+                    return JSON.parse(cleanedText);
+                } catch (e) {
+                    console.error("Fallo al parsear JSON con grounding:", text);
+                    throw new Error("La IA no devolvió un JSON estructurado de forma válida. Inténtalo de nuevo.");
+                }
+            } else {
+                return JSON.parse(text);
+            }
+        }
+
+        async function importOfficialKanjis() {
+            const gradeSelect = document.getElementById('import-grade');
+            const gradeName = gradeSelect ? gradeSelect.value : "1.º de Primaria (小学1年生)";
+            
+            const quantitySelect = document.getElementById('import-quantity');
+            const quantity = quantitySelect ? parseInt(quantitySelect.value) : 3;
+            
+            const wordCount = quantity * 3;
+            const logBox = document.getElementById('ai-status-log');
+            const loadingPanel = document.getElementById('ai-loading-panel');
+
+            if (loadingPanel) loadingPanel.classList.remove('hidden');
+            if (logBox) logBox.innerText = `Consultando el temario para: ${gradeName}...`;
+
+            const existingKanjis = [...new Set(db.map(item => item.kanji))].filter(k => k).join(', ');
+            const skipInstruction = existingKanjis 
+                ? `EVITA ESTRICTAMENTE generar palabras para los siguientes kanjis que ya tengo en mi base de datos: ${existingKanjis}.`
+                : '';
+
+            const prompt = `Utiliza Google Search para buscar el vocabulario oficial de los pósteres de kanji japoneses en happylilac.net para ${gradeName}. 
+            Genera una lista de exactamente ${wordCount} palabras del vocabulario oficial de ese curso (agrupadas en ${quantity} kanjis diferentes que no sean números, con exactamente 3 palabras para cada kanji). 
+            ${skipInstruction}
+            Proporciona la respuesta con traducciones precisas al español.
+            DEBES devolver la respuesta únicamente en formato de array JSON válido (rodeado por corchetes []), sin explicaciones adicionales ni texto introductorio, con la siguiente estructura exacta:
+            [
+              {"kanji": "水", "jp": "水草", "reading": "みずくさ", "meaning": "planta acuática"},
+              {"kanji": "水", "jp": "水道", "reading": "すいどう", "meaning": "agua corriente"}
+            ]`;
+
+            try {
+                const vocabArray = await callGemini(prompt, true);
+                
+                let addedCount = 0;
+                vocabArray.forEach(item => {
+                    if (!db.some(d => d.jp === item.jp)) {
+                        db.push({
+                            kanji: item.kanji,
+                            jp: item.jp,
+                            reading: item.reading,
+                            meaning: item.meaning,
+                            srsLevel: 0,
+                            due: 0,
+                            status: 'locked'
+                        });
+                        addedCount++;
+                    }
+                });
+
+                saveToLocalStorage();
+                if (sbClient) syncUpload();
+                if (logBox) logBox.innerText = `¡Procesado con éxito! Se han añadido ${addedCount} palabras nuevas a tus pendientes de estudio.`;
+                
+                setTimeout(() => {
+                    if (loadingPanel) loadingPanel.classList.add('hidden');
+                    showToast(`¡Importación de ${gradeName} completada con éxito!`, "success");
+                    updateBadgesAndUI();
+                    switchTab('study');
+                }, 2000);
+
+            } catch (err) {
+                console.error(err);
+                if (logBox) logBox.innerText = `Error: ${err.message}. Inténtalo de nuevo o cambia de modelo.`;
+            }
+        }
+
+        async function importFromURL() {
+            const urlInput = document.getElementById('import-url');
+            const urlVal = urlInput ? urlInput.value.trim() : "";
+            const logBox = document.getElementById('ai-status-log');
+            const loadingPanel = document.getElementById('ai-loading-panel');
+
+            if (!urlVal) {
+                showToast("Por favor, introduce una URL válida.", "error");
+                return;
+            }
+
+            if (loadingPanel) loadingPanel.classList.remove('hidden');
+            if (logBox) logBox.innerText = `Navegando y extrayendo vocabulario desde: ${urlVal}...`;
+
+            const prompt = `Utiliza la búsqueda o grounding para leer el contenido del sitio web con la URL: ${urlVal}. 
+            Extrae de 5 a 12 vocablos japoneses importantes, traduce su significado al español y dale su lectura exacta en hiragana. 
+            DEBES devolver la respuesta únicamente en formato de array JSON válido (rodeado por corchetes []), sin explicaciones adicionales ni texto introductorio, con la siguiente estructura exacta:
+            [
+              {"kanji": "水", "jp": "水草", "reading": "みずくさ", "meaning": "planta acuática"}
+            ]`;
+
+            try {
+                const vocabArray = await callGemini(prompt, true);
+                
+                let addedCount = 0;
+                vocabArray.forEach(item => {
+                    if (!db.some(d => d.jp === item.jp)) {
+                        db.push({
+                            kanji: item.kanji || item.jp.substring(0,1),
+                            jp: item.jp,
+                            reading: item.reading,
+                            meaning: item.meaning,
+                            srsLevel: 0,
+                            due: 0,
+                            status: 'locked'
+                        });
+                        addedCount++;
+                    }
+                });
+
+                saveToLocalStorage();
+                if (sbClient) syncUpload();
+                if (logBox) logBox.innerText = `¡Procesado con éxito! Se han añadido ${addedCount} términos de la URL a tu lista de estudio.`;
+                
+                setTimeout(() => {
+                    if (loadingPanel) loadingPanel.classList.add('hidden');
+                    showToast(`¡Extracción completada! Se añadieron ${addedCount} palabras nuevas.`, "success");
+                    updateBadgesAndUI();
+                    switchTab('study');
+                }, 2000);
+
+            } catch (err) {
+                console.error(err);
+                if (logBox) logBox.innerText = `Error: ${err.message}. Asegúrate de que la URL es accesible.`;
+            }
+        }
+
+        // --- SECCIÓN: ESTADÍSTICAS Y TABLAS ---
+        function renderStats() {
+            const activeWords = db.filter(item => item.status === 'active');
+            const uniqueKanjis = [...new Set(activeWords.map(item => item.kanji))].length;
+            
+            const totalKEl = document.getElementById('stat-total-kanji');
+            if (totalKEl) totalKEl.innerText = uniqueKanjis;
+            
+            const totalWEl = document.getElementById('stat-total-words');
+            if (totalWEl) totalWEl.innerText = db.length;
+            
+            const pending = db.filter(item => item.status === 'active' && item.due <= Date.now()).length;
+            const pendingEl = document.getElementById('stat-pending');
+            if (pendingEl) pendingEl.innerText = pending;
+
+            const mastered = db.filter(item => item.status === 'active' && item.srsLevel >= 5).length;
+            const masteredEl = document.getElementById('stat-mastered');
+            if (masteredEl) masteredEl.innerText = mastered;
+
+            const tbody = document.getElementById('vocab-table-body');
+            if (!tbody) return;
+            tbody.innerHTML = '';
+
+            db.forEach(item => {
+                const tr = document.createElement('tr');
+                tr.className = "border-b border-slate-100 hover:bg-slate-50 transition-colors";
+
+                let nextReviewStr = 'Bloqueado';
+                if (item.status === 'active') {
+                    if (item.due - Date.now() > 365 * 5 * 24 * 60 * 60 * 1000) {
+                        nextReviewStr = '<span class="text-indigo-500 font-semibold flex items-center justify-end gap-1">✨ Dominada / Omitida</span>';
+                    } else {
+                        nextReviewStr = item.due <= Date.now() 
+                            ? '<span class="text-rose-500 font-bold flex items-center justify-end gap-1">⏱️ ¡Pendiente!</span>' 
+                            : new Date(item.due).toLocaleDateString('es-ES', {hour: '2-digit', minute:'2-digit'});
+                    }
+                }
+
+                tr.innerHTML = `
+                    <td class="py-3 px-2 font-bold text-slate-400 text-lg">${item.kanji}</td>
+                    <td class="py-3 px-2 font-bold text-slate-800 text-lg">${item.jp}</td>
+                    <td class="py-3 px-2 text-indigo-600 font-semibold">${item.reading}</td>
+                    <td class="py-3 px-2 text-slate-500">${item.meaning}</td>
+                    <td class="py-3 px-2">
+                        <span class="px-2 py-1 rounded-md text-xs font-bold ${getSrsClass(item.srsLevel, item.status, item.due)}">
+                            ${item.status === 'locked' ? 'Bloqueado' : STAGE_NAMES[item.srsLevel]}
+                        </span>
+                    </td>
+                    <td class="py-3 px-2 text-right text-xs">${nextReviewStr}</td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+
+        function getSrsClass(level, status, due) {
+            if (status === 'locked') return "bg-slate-100 text-slate-400 border border-slate-200";
+            if (due - Date.now() > 365 * 5 * 24 * 60 * 60 * 1000) return "bg-indigo-100 text-indigo-800 border border-indigo-200";
+            if (level <= 2) return "bg-rose-50 text-rose-700 border border-rose-100";
+            if (level <= 4) return "bg-amber-50 text-amber-700 border border-amber-100";
+            if (level <= 6) return "bg-indigo-50 text-indigo-700 border border-indigo-100";
+            return "bg-emerald-50 text-emerald-700 border border-emerald-100";
+        }
+
+        function updateBadgesAndUI() {
+            const pendingCount = db.filter(item => item.status === 'active' && item.due <= Date.now()).length;
+            const reviewBadge = document.getElementById('review-badge');
+            if (reviewBadge) {
+                if (pendingCount > 0) {
+                    reviewBadge.innerText = pendingCount;
+                    reviewBadge.classList.remove('hidden');
+                } else {
+                    reviewBadge.classList.add('hidden');
+                }
+            }
+
+            const lockedCount = db.filter(item => item.status === 'locked').length;
+            const studyBadge = document.getElementById('study-badge');
+            if (studyBadge) {
+                if (lockedCount > 0) {
+                    studyBadge.innerText = lockedCount;
+                    studyBadge.classList.remove('hidden');
+                } else {
+                    studyBadge.classList.add('hidden');
+                }
+            }
+        }
+
+        function toggleTranslation(id) {
+            const el = document.getElementById(id);
+            if (el) el.classList.toggle('hidden');
+        }
+
+
+        // --- SECCIÓN: GENERADOR DE TEXTOS EN CONTEXTO ---
+        async function generateContextText() {
+            const activeWords = db.filter(item => item.status === 'active');
+            if (activeWords.length === 0) {
+                showToast("No tienes vocabulario activo aún. Estudia algunos kanjis primero.", "error");
+                return;
+            }
+
+            const apiKeyInput = document.getElementById('gemini-api-key');
+            const apiKey = apiKeyInput ? apiKeyInput.value.trim() : "";
+            if (!apiKey) {
+                showToast("Necesitas configurar tu API Key de Gemini en el Importador IA.", "error");
+                return;
+            }
+
+            const topic = document.getElementById('ctx-topic').value;
+            const level = document.getElementById('ctx-level').value;
+            const btn = document.getElementById('btn-generate-ctx');
+            const loading = document.getElementById('ctx-loading');
+            const emptyState = document.getElementById('ctx-empty-state');
+
+            btn.disabled = true;
+            btn.innerHTML = '<div class="animate-spin rounded-full h-4 w-4 border-b-2 border-white"></div> Generando...';
+            if (loading) loading.classList.remove('hidden'), loading.classList.add('flex');
+
+            // Seleccionar hasta 20 palabras activas al azar para el texto
+            const shuffled = [...activeWords].sort(() => Math.random() - 0.5);
+            const selected = shuffled.slice(0, Math.min(20, shuffled.length));
+            const vocabList = selected.map(w => `${w.jp}(${w.reading}): ${w.meaning}`).join(', ');
+
+            const levelDesc = {
+                simple: 'frases cortas y sencillas, gramática básica (N5-N4)',
+                normal: 'texto natural con mezcla de estructuras gramaticales (N4-N3)',
+                complejo: 'texto literario con expresiones idiomáticas y gramática avanzada (N3-N2)'
+            }[level];
+
+            const prompt = `Eres un profesor de japonés experto. Genera un texto narrativo o descriptivo en japonés sobre el tema "${topic}" con exactamente 4 o 5 frases. 
+
+Requisitos:
+- Nivel de dificultad: ${levelDesc}
+- Debes incluir de forma natural el mayor número posible de estas palabras de vocabulario: ${vocabList}
+- El texto debe tener sentido y fluir de forma coherente, no forzada
+- Cada vez que generes un texto debe ser diferente y creativo
+- Usa hiragana/katakana y kanji de forma apropiada al nivel
+
+Responde ÚNICAMENTE con este formato JSON exacto, sin texto extra ni backticks:
+{"japanese": "texto completo en japonés", "spanish": "traducción completa al español", "words_used": ["palabra1", "palabra2"]}`;
+
+            try {
+                const modelSelect = document.getElementById('gemini-model');
+                const selectedModel = modelSelect ? modelSelect.value : "gemini-2.5-flash";
+                const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/${selectedModel}:generateContent?key=${apiKey}`;
+
+                const response = await fetch(apiUrl, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }] })
+                });
+
+                const data = await response.json();
+                const rawText = data.candidates?.[0]?.content?.parts?.[0]?.text || '';
+                const clean = rawText.replace(/```json|```/g, '').trim();
+                const parsed = JSON.parse(clean);
+
+                if (emptyState) emptyState.remove();
+
+                const container = document.getElementById('context-phrases-container');
+                const topicEmojis = {
+                    'vida cotidiana': '🏠', 'viajes y transporte': '✈️', 'comida y restaurantes': '🍜',
+                    'naturaleza y estaciones': '🌸', 'escuela y estudio': '📚', 'trabajo y negocios': '💼',
+                    'familia y amigos': '👨‍👩‍👧', 'ciudad y compras': '🏙️', 'salud y cuerpo': '🏥',
+                    'ocio y entretenimiento': '🎮', 'clima y tiempo': '⛅', 'historia y cultura japonesa': '⛩️'
+                };
+                const emoji = topicEmojis[topic] || '📖';
+                const levelBadge = { simple: 'bg-emerald-100 text-emerald-700', normal: 'bg-amber-100 text-amber-700', complejo: 'bg-rose-100 text-rose-700' }[level];
+                const levelLabel = { simple: 'Simple', normal: 'Normal', complejo: 'Complejo' }[level];
+                const cardId = 'ctx-card-' + Date.now();
+                const transId = 'ctx-trans-' + Date.now();
+                const wordsUsed = (parsed.words_used || []).join(' · ');
+
+                const card = document.createElement('div');
+                card.id = cardId;
+                card.className = "bg-white p-6 rounded-2xl shadow-sm border border-slate-100";
+                card.innerHTML = `
+                    <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+                        <div class="flex items-center gap-2 flex-wrap">
+                            <span class="text-lg">${emoji}</span>
+                            <span class="text-sm font-bold text-slate-700 capitalize">${topic}</span>
+                            <span class="px-2 py-0.5 rounded-md text-xs font-bold ${levelBadge}">${levelLabel}</span>
+                        </div>
+                        <button onclick="document.getElementById('${cardId}').remove()" class="text-slate-300 hover:text-rose-400 transition text-lg font-bold leading-none" title="Eliminar texto">✕</button>
+                    </div>
+                    <p class="kanji-font text-xl md:text-2xl leading-relaxed text-slate-800 mb-4">${parsed.japanese}</p>
+                    ${wordsUsed ? `<p class="text-xs text-indigo-400 mb-3">📝 Vocabulario usado: <span class="font-medium">${wordsUsed}</span></p>` : ''}
+                    <button onclick="document.getElementById('${transId}').classList.toggle('hidden')" class="text-xs font-semibold text-indigo-500 hover:text-indigo-700 flex items-center gap-1 transition">
+                        👁️ Ver / ocultar traducción
+                    </button>
+                    <div id="${transId}" class="hidden mt-3 pt-3 border-t border-dashed border-indigo-100 text-sm text-slate-600 leading-relaxed">
+                        ${parsed.spanish}
+                    </div>
+                `;
+
+                container.insertBefore(card, container.firstChild);
+                showToast("¡Texto generado con éxito!", "success");
+
+            } catch (err) {
+                console.error(err);
+                showToast("Error al generar el texto. Comprueba tu API Key de Gemini.", "error");
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = '✨ Generar texto';
+                if (loading) loading.classList.add('hidden'), loading.classList.remove('flex');
+            }
+        }
+
+        // Exponer funciones al scope global para que los onclick del HTML funcionen
+        window.switchTab = switchTab;
+        window.nextQuestion = nextQuestion;
+        window.submitWritingAnswer = submitWritingAnswer;
+        window.forceReviewAll = forceReviewAll;
+        window.activateNewKanjis = activateNewKanjis;
+        window.addManualWord = addManualWord;
+        window.skipKanjiStudy = skipKanjiStudy;
+        window.skipWordStudy = skipWordStudy;
+        window.importOfficialKanjis = importOfficialKanjis;
+        window.importFromURL = importFromURL;
+        window.loginSupabase = loginSupabase;
+        window.signupSupabase = signupSupabase;
+        window.logoutSupabase = logoutSupabase;
+        window.syncUpload = syncUpload;
+        window.syncUploadSilent = syncUploadSilent;
+        window.syncDownload = syncDownload;
+        window.exportLocalJSON = exportLocalJSON;
+        window.toggleTranslation = toggleTranslation;
+        window.generateContextText = generateContextText;
+        window.getWritingInput = getWritingInput;
+        window.triggerResetDatabase = triggerResetDatabase;
+        window.saveApiKey = saveApiKey;
+        window.saveModel = saveModel;
+        window.saveSupabaseSettings = saveSupabaseSettings;
+    </script>
+</body>
+</html>
