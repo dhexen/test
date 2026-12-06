@@ -16,7 +16,7 @@ tasks:
     title: "Prueba del agente sin sesión iniciada"
     description: "Crear un archivo PRUEBA.md con una línea que diga que el agente funciona con la tapa bajada y sin sesión iniciada, y la fecha de hoy."
     why: "Comprobar que el agente del PC Linux funciona tras reiniciar, con la tapa bajada y sin iniciar sesión."
-    status: revision
+    status: hecho
     agent: hecho
     updated: 2026-12-06
     pr: "https://github.com/dhexen/test/pull/1"
