@@ -7,8 +7,15 @@
 #     priority: media        # alta, media, baja (opcional)
 #     area: frontend         # opcional
 #     notes: ""              # qué falta y por dónde seguir
-#     updated: 2026-12-05
+#     updated: 2026-12-06
 project: test
 description: ""
 updated: 2026-12-05
-tasks: []
+tasks:
+  - id: T-001
+    title: "Prueba del agente sin sesión iniciada"
+    description: "Crear un archivo PRUEBA.md con una línea que diga que el agente funciona con la tapa bajada y sin sesión iniciada, y la fecha de hoy."
+    why: "Comprobar que el agente del PC Linux funciona tras reiniciar, con la tapa bajada y sin iniciar sesión."
+    status: en_curso
+    agent: cola
+    updated: 2026-12-06
