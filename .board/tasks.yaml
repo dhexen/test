@@ -26,7 +26,7 @@ tasks:
     description: "Crear un archivo SALUDO.md con un saludo corto. Antes de escribirlo, pregúntame en qué idioma lo quiero (español, inglés o japonés): no lo decidas tú."
     why: "Probar que el agente sabe parar a preguntar y que se le puede responder desde el tablero."
     status: en_curso
-    agent: cola
+    agent: trabajando
     updated: 2026-12-06
     agent_session: "6effec3f-4f29-4086-8591-247a0dc16b3b"
     agent_branch: agente/t-002-archivo-de-saludo-en-el-idioma-que-yo-el
