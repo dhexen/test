@@ -25,7 +25,7 @@ tasks:
     title: "Archivo de saludo en el idioma que yo elija"
     description: "Crear un archivo SALUDO.md con un saludo corto. Antes de escribirlo, pregúntame en qué idioma lo quiero (español, inglés o japonés): no lo decidas tú."
     why: "Probar que el agente sabe parar a preguntar y que se le puede responder desde el tablero."
-    status: revision
+    status: hecho
     agent: hecho
     updated: 2026-12-06
     agent_notes: "06/12 05:42 · Terminado. He creado `SALUDO.md` en la raíz del repo con un saludo corto en español, como elegiste en el tablero:\n\n```markdown\n# Saludo\n\n¡Hola! Bienvenido a este repositorio.\n```\n\nEstá en el commit `4e44182` de la rama `agente/t-002-archivo-de-saludo-en-el-idioma-que-yo-el`. No he hecho push ni he tocado `.board/tasks.yaml`.\n\n- **Comprobaciones:** el proyecto no tiene tests ni build, así que no había nada que ejecutar. El commit se hizo bien y no quedó ningún cambio sin guardar.\n- **Decisiones:** el idioma es el que respondiste («Español»). El texto exacto del saludo y el título `# Saludo` los he elegido yo.\n- **Qué revisar:** que el texto te parezca bien.\n\n(Coste aproximado: 0.10 USD)"
