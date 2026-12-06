@@ -26,5 +26,13 @@ tasks:
     description: "Crear un archivo SALUDO.md con un saludo corto. Antes de escribirlo, pregúntame en qué idioma lo quiero (español, inglés o japonés): no lo decidas tú."
     why: "Probar que el agente sabe parar a preguntar y que se le puede responder desde el tablero."
     status: en_curso
-    agent: trabajando
+    agent: esperando
     updated: 2026-12-06
+    agent_session: "6effec3f-4f29-4086-8591-247a0dc16b3b"
+    agent_branch: agente/t-002-archivo-de-saludo-en-el-idioma-que-yo-el
+    agent_notes: "06/12 05:39 · Necesito que decidas esto para seguir. La tarea es sencilla: crear `SALUDO.md` en la raíz del repo con un saludo corto. No hace falta dividirla en subtareas. Todavía no tiene ninguna subtarea «Decidir» con respuesta, y la tarea pide expresamente que no elija yo el idioma, así que lo pregunto. Cuando respondas, escribo el saludo en ese idioma."
+    subtasks:
+      - title: "Decidir: ¿En qué idioma quieres el saludo de SALUDO.md?"
+        status: pendiente
+        notes: "La tarea pide que lo elijas tú y no el agente."
+        options: ["Español", "Inglés", "Japonés"]
