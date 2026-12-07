@@ -1,6 +1,6 @@
 #cloud-config
 # Autoinstalación desatendida de Ubuntu Server para el mini PC del agente.
-# La rellena preparar-pxe.sh (los @VALORES@) y la sirve por HTTP al instalador.
+# La rellena preparar-pxe.sh (sustituye los marcadores entre arrobas) y la sirve por HTTP al instalador.
 # ATENCIÓN: borra entero el disco más grande del equipo.
 autoinstall:
   version: 1

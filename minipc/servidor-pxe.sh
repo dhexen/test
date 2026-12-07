@@ -45,7 +45,8 @@ case "${1:-estado}" in
     docker ps -a --filter name=minipc-pxe --format '{{.Names}}: {{.Status}}'
     curl -fsS -o /dev/null -w "HTTP %{http_code} en http://$PXE_IP:$PXE_HTTP_PORT/autoinstall/user-data\n" \
       "http://$PXE_IP:$PXE_HTTP_PORT/autoinstall/user-data" || echo "HTTP no responde" ;;
-  armar)    echo armado > "$PXE_DIR/estado"; aplicar_estado ;;
+  armar)    echo armado > "$PXE_DIR/estado"; date +%s > "$PXE_DIR/armado-desde"; rm -f "$PXE_DIR/aviso-iso"
+            aplicar_estado ;;
   desarmar) echo instalado > "$PXE_DIR/estado"; aplicar_estado ;;
   aplicar-estado) aplicar_estado ;;
   logs) docker logs --tail "${2:-50}" minipc-pxe-dhcp 2>&1; docker logs --tail "${2:-50}" minipc-pxe-http 2>&1 ;;

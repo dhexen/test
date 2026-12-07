@@ -13,21 +13,37 @@ BASE="https://releases.ubuntu.com/$UBUNTU_SERIE"
 ISO="ubuntu-$UBUNTU_VERSION-live-server-amd64.iso"
 NB="ubuntu-$UBUNTU_VERSION-netboot-amd64.tar.gz"
 
+for t in curl openssl python3 xorriso docker ssh-keygen; do
+  command -v "$t" >/dev/null || { echo "Falta «$t»."; exit 1; }
+done
+
 echo "== Descargas de Ubuntu $UBUNTU_VERSION"
 ( cd "$DESC"
   curl -fsS -o SHA256SUMS "$BASE/SHA256SUMS"
-  for f in "$NB" "$ISO"; do
-    if ! grep -E " \*?$f\$" SHA256SUMS | sha256sum -c --status 2>/dev/null; then
-      echo "Descargando $f…"
-      curl -fL -C - -o "$f" "$BASE/$f"
-      grep -E " \*?$f\$" SHA256SUMS | sha256sum -c
-    else
-      echo "$f ya descargado y verificado"
-    fi
-  done )
+  iso_ok() { grep -E " \*?$ISO\$" SHA256SUMS | sha256sum -c --status 2>/dev/null; }
+  if iso_ok; then
+    echo "$ISO ya descargada y verificada"
+  else
+    echo "Descargando $ISO (unos 3 GB)…"
+    curl -fL -C - -o "$ISO" "$BASE/$ISO" || true
+    iso_ok || { rm -f "$ISO"; curl -fL -o "$ISO" "$BASE/$ISO"; }
+    grep -E " \*?$ISO\$" SHA256SUMS | sha256sum -c
+  fi
+  [ -s "$NB" ] || curl -fL -o "$NB" "$BASE/$NB" )
 
 echo "== Árbol TFTP (shim/grub firmados para UEFI y pxelinux para BIOS)"
+rm -rf "$TFTP" && mkdir -p "$TFTP"
 tar -xzf "$DESC/$NB" -C "$TFTP" --strip-components=2 ./amd64/
+# Ubuntu no publica la suma del tarball netboot: se comprueba que kernel, initrd y shim son
+# idénticos a los de la ISO (que sí está verificada). grubx64.efi es el GRUB de red, firmado por
+# Canonical (con Secure Boot lo valida el propio shim).
+TMPV="$(mktemp -d)"; trap 'rm -rf "$TMPV"' EXIT
+xorriso -osirrox on -indev "$DESC/$ISO" -extract /casper/vmlinuz "$TMPV/linux" \
+  -extract /casper/initrd "$TMPV/initrd" -extract /EFI/boot/bootx64.efi "$TMPV/bootx64.efi" 2>/dev/null
+for f in linux initrd bootx64.efi; do
+  cmp -s "$TMPV/$f" "$TFTP/$f" || { echo "ERROR: $f del netboot no coincide con el de la ISO verificada"; exit 1; }
+done
+echo "netboot: linux, initrd y bootx64.efi coinciden con la ISO verificada"
 ln -f "$DESC/$ISO" "$HTTP/ubuntu.iso" 2>/dev/null || cp -f "$DESC/$ISO" "$HTTP/ubuntu.iso"
 
 echo "== Acceso al mini PC"
@@ -76,6 +92,5 @@ python3 -c 'import yaml' 2>/dev/null && python3 -c '
 import sys, yaml; d = yaml.safe_load(open(sys.argv[1])); assert d["autoinstall"]["version"] == 1; print("user-data: YAML válido")' "$HTTP/autoinstall/user-data"
 
 # Si aún no hay estado, queda «armado» (la próxima vez que arranque por red, instala).
-[ -f "$PXE_DIR/estado" ] || echo armado > "$PXE_DIR/estado"
-"$KIT/servidor-pxe.sh" aplicar-estado
+if [ -f "$PXE_DIR/estado" ]; then "$KIT/servidor-pxe.sh" aplicar-estado; else "$KIT/servidor-pxe.sh" armar; fi
 echo "Listo. Arranca el servidor con: $KIT/servidor-pxe.sh arrancar"
