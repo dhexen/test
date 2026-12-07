@@ -9,8 +9,8 @@ Qué es «hay tareas»: en `.board/tasks.yaml` de la rama por defecto de GitHub,
 encolar una tarea para el PC; el agente cambia `agent` a `trabajando` al cogerla.
 
 Uso:
-  despertar-si-hay-tareas.py            comprueba y, si hace falta, envía el WoL
-  despertar-si-hay-tareas.py --simular  solo dice qué haría (no envía nada)
+  despertar-si-hay-tareas.py [--repo RUTA] [--simular]
+    (sin --simular comprueba y, si hace falta, envía el WoL; con --simular solo dice qué haría)
 
 Solo despierta el mini PC si el agente del tablero NO está activado en este equipo (si lo está, lo atiende el
 portátil y el mini PC se quedaría encendido sin hacer nada).
@@ -26,6 +26,8 @@ import sys
 import yaml
 
 KIT = os.path.dirname(os.path.abspath(__file__))
+# Repo con .board/tasks.yaml: --repo RUTA, o por defecto el repo que contiene esta carpeta minipc/.
+# Ojo: si se instala como copia fuera del repo (instalar-despertar-tareas.sh), hay que pasar --repo.
 REPO = os.path.dirname(KIT)
 RAMA = "origin/main"
 ESTADOS_TRABAJO = {"pendiente", "en_curso"}
@@ -68,7 +70,11 @@ def mini_encendido():
 
 
 def main():
-    simular = "--simular" in sys.argv[1:]
+    global REPO
+    argv = sys.argv[1:]
+    simular = "--simular" in argv
+    if "--repo" in argv:
+        REPO = argv[argv.index("--repo") + 1]
     try:
         tareas = tablero_remoto()
     except (subprocess.SubprocessError, yaml.YAMLError) as e:
