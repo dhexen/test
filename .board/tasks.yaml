@@ -64,9 +64,9 @@ tasks:
       - title: "Instalar herramientas del agente (git, gh, node, Claude Code, docker)"
         status: hecho
       - title: "Configurar agente sin sesión iniciada"
-        status: en_curso
+        status: hecho
       - title: "Configurar Wake-on-LAN y apagado automático"
-        status: pendiente
+        status: en_curso
       - title: "Decidir: ¿Cuál es el mini PC en la red (IP o MAC) y cómo accedo a él ahora mismo?"
         status: hecho
         notes: "Veo 192.168.1.140 y 192.168.1.130 pero no sé cuál es. No quiero tocar el equipo equivocado."
