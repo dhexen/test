@@ -149,10 +149,16 @@ tasks:
       - title: "Decidir: ¿Quién ejecuta el cambio de agente y la observación del ciclo?"
         status: hecho
         notes: "El agente no puede pararse a sí mismo con cambiar-agente.sh minipc, y observar un apagado y un reencendido dura más de 15–20 min de espera real que no cabe en una sesión sin supervisión."
-        options: ["Lo ejecutas tú desde una terminal normal y, cuando termine la observación, lo marcas en el tablero o pides una sesión nueva para cerrar la tarea","El agente lo programa con systemd-run --user para después de terminar esta sesión, y luego tú verificas el ciclo"]
+        options: ["Lo ejecutas tú desde una terminal normal y, cuando termine la observación, lo marcas en el tablero o pides una sesión nueva para cerrar la tarea", "El agente lo programa con systemd-run --user para después de terminar esta sesión, y luego tú verificas el ciclo"]
         answer: "Lo ejecutas tú desde una terminal normal y, cuando termine la observación, lo marcas en el tablero o pides una sesión nueva para cerrar la tarea"
       - title: "Decidir: ¿Dejamos DESPERTAR_CADA_MIN=15 o lo ponemos a 0?"
         status: hecho
         notes: "Con 15 el mini PC se enciende cada 15 min aunque no haya tareas; con 0 hace falta un emisor de WoL que se dispare al haber tareas, que hoy no existe."
-        options: ["Dejar 15 (simple, latencia de hasta 15 min)","Poner 0 y crear un emisor de WoL que se dispare al haber tareas pendientes (más piezas, latencia mínima)"]
+        options: ["Dejar 15 (simple, latencia de hasta 15 min)", "Poner 0 y crear un emisor de WoL que se dispare al haber tareas pendientes (más piezas, latencia mínima)"]
         answer: "Poner 0 y crear un emisor de WoL que se dispare al haber tareas pendientes (más piezas, latencia mínima)"
+      - title: "Crear el emisor de WoL que se dispara al haber tareas pendientes"
+        status: en_curso
+      - title: "Probar el emisor con el mini PC apagado"
+        status: pendiente
+      - title: "Poner DESPERTAR_CADA_MIN=0 en el kit y en el mini PC"
+        status: pendiente
