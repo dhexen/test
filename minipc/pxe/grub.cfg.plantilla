@@ -1,7 +1,13 @@
 # Arranque por red UEFI del mini PC: instala Ubuntu @UBUNTU_VERSION@ sin preguntar (BORRA EL DISCO).
 # Sin menú a propósito: con menú y temporizador, cualquier tecla (p. ej. la F11 con la que se elige
 # el arranque por red) cancela la cuenta atrás y GRUB se queda esperando indefinidamente.
+# Kernel e initrd por HTTP (el initrd de ~100 MB por TFTP dejó al mini PC real en kernel panic);
+# si HTTP falla, se prueba TFTP.
 set gfxpayload=keep
-linux   linux ip=dhcp iso-url=http://@PXE_IP@:@PXE_HTTP_PORT@/ubuntu.iso cloud-config-url=/dev/null autoinstall ds='nocloud;s=http://@PXE_IP@:@PXE_HTTP_PORT@/autoinstall/' ---
-initrd  initrd
+if linux (http,@PXE_IP@:@PXE_HTTP_PORT@)/boot/linux ip=dhcp iso-url=http://@PXE_IP@:@PXE_HTTP_PORT@/ubuntu.iso cloud-config-url=/dev/null autoinstall ds='nocloud;s=http://@PXE_IP@:@PXE_HTTP_PORT@/autoinstall/' ---; then
+    initrd (http,@PXE_IP@:@PXE_HTTP_PORT@)/boot/initrd
+else
+    linux  linux ip=dhcp iso-url=http://@PXE_IP@:@PXE_HTTP_PORT@/ubuntu.iso cloud-config-url=/dev/null autoinstall ds='nocloud;s=http://@PXE_IP@:@PXE_HTTP_PORT@/autoinstall/' ---
+    initrd initrd
+fi
 boot

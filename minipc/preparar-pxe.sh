@@ -48,6 +48,10 @@ for f in linux initrd bootx64.efi; do
 done
 echo "netboot: linux, initrd y bootx64.efi coinciden con la ISO verificada"
 ln -f "$DESC/$ISO" "$HTTP/ubuntu.iso" 2>/dev/null || cp -f "$DESC/$ISO" "$HTTP/ubuntu.iso"
+# Kernel e initrd también por HTTP: GRUB los baja de ahí (rápido y con reintentos de TCP); por TFTP
+# el initrd (~100 MB) falló en el mini PC real (kernel panic «unable to mount root fs»).
+mkdir -p "$HTTP/boot"
+for f in linux initrd; do ln -f "$TFTP/$f" "$HTTP/boot/$f" 2>/dev/null || cp -f "$TFTP/$f" "$HTTP/boot/$f"; done
 
 echo "== Acceso al mini PC"
 if [ ! -f "$MINIPC_SSH_KEY" ]; then
