@@ -12,7 +12,7 @@ HOST="$("$KIT/buscar-minipc.sh")"; [ -n "$HOST" ] || { echo "El mini PC no está
 SSHO=(-i "$MINIPC_SSH_KEY" -o BatchMode=yes -o UserKnownHostsFile="$PXE_DIR/known_hosts")
 R="$MINIPC_USER@$HOST"
 "$KIT/aplicar-wol.sh" "$HOST"
-ssh "${SSHO[@]}" "$R" "sudo -S -p '' sh -c 'rtcwake -m no -s $RESPALDO_S && (sleep 2; systemctl poweroff) &' " < "$MINIPC_CLAVE_FILE"
+ssh "${SSHO[@]}" "$R" "sudo -S -p '' sh -c 'rtcwake -m no -s $RESPALDO_S && systemd-run --on-active=3 systemctl poweroff' " < "$MINIPC_CLAVE_FILE"
 t0=$(date +%s)
 while ping -c1 -W1 "$HOST" >/dev/null 2>&1; do sleep 1; done
 echo "Apagado a los $(( $(date +%s)-t0 )) s. Espero $ESPERA_WOL_S s y mando el paquete mágico…"
