@@ -56,7 +56,7 @@ tasks:
         status: hecho
         answer: "Borra todo e intenta instalar tu desde la red"
       - title: "Preparar instalación desatendida de Ubuntu"
-        status: pendiente
+        status: hecho
       - title: "Instalar Ubuntu en el mini PC"
         status: pendiente
       - title: "Instalar herramientas del agente (git, gh, node, Claude Code, docker)"
@@ -76,4 +76,4 @@ tasks:
         options: ["Borrar todo el disco; me preparas un USB autoinstall y lo pincho yo", "Borrar todo el disco; instálalo tú por SSH/red si es posible", "Conservar lo que hay y dejar Ubuntu junto a ello (dual boot)", "Solo prepara la guía y los scripts, que la instalación la hago yo"]
         answer: "Borrar todo el disco; instálalo tú por SSH/red si es posible"
       - title: "Probar arranque por red (WoL + PXE) del mini PC"
-        status: pendiente
+        status: en_curso
