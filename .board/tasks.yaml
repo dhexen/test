@@ -198,10 +198,10 @@ tasks:
     agent_model: sonnet
     subtasks:
       - title: "Script de captura (enlace, contadores, pings, DNS, TCP)"
-        status: en_curso
+        status: hecho
       - title: "Generador del informe Markdown"
-        status: pendiente
+        status: hecho
       - title: "Probar con ejecución corta y datos sintéticos"
-        status: pendiente
+        status: en_curso
       - title: "README de uso e interpretación"
         status: pendiente
