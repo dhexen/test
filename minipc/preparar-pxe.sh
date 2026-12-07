@@ -80,7 +80,8 @@ LOCALE="${LANG:-es_ES.UTF-8}"
 TZ_="$(timedatectl show -p Timezone --value 2>/dev/null || echo Europe/Madrid)"
 V=(MAC="$MAC" PXE_IP="$PXE_IP" PXE_HTTP_PORT="$PXE_HTTP_PORT" PXE_IFACE="$PXE_IFACE" PXE_SUBNET="$SUBNET"
    USER="$MINIPC_USER" HOSTNAME="$MINIPC_HOSTNAME" UBUNTU_VERSION="$UBUNTU_VERSION"
-   LOCALE="$LOCALE" TIMEZONE="$TZ_" PASSWORD_HASH="$HASH" SSH_KEYS_JSON="$KEYS_JSON")
+   LOCALE="$LOCALE" TIMEZONE="$TZ_" PASSWORD_HASH="$HASH" SSH_KEYS_JSON="$KEYS_JSON"
+   MINIPC_IP="$MINIPC_IP" LAN_GATEWAY="$LAN_GATEWAY")
 
 echo "== Plantillas (servidor $PXE_IP, red $SUBNET, mini PC $MAC)"
 R() { python3 "$KIT/render.py" "$1" "$2" "${V[@]}"; }

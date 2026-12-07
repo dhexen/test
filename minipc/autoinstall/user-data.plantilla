@@ -12,14 +12,20 @@ autoinstall:
     layout: es
   timezone: @TIMEZONE@
 
-  # Red: DHCP por la tarjeta cableada, con Wake-on-LAN (paquete mágico) activado.
+  # Red: IP fija por la tarjeta cableada (el router no deja reservar IPs), con Wake-on-LAN (paquete mágico) activado.
   network:
     version: 2
     ethernets:
       lan:
         match:
           macaddress: "@MAC@"
-        dhcp4: true
+        dhcp4: false
+        addresses: ["@MINIPC_IP@/24"]
+        routes:
+          - to: default
+            via: "@LAN_GATEWAY@"
+        nameservers:
+          addresses: ["@LAN_GATEWAY@", "8.8.8.8"]
         wakeonlan: true
 
   # Disco: todo el disco más grande, con LVM ocupando el 100 %.

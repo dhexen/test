@@ -116,7 +116,7 @@ Configuración en `/etc/minipc/minipc.conf`:
 MODO=poweroff              # poweroff | suspend | nada
 MIN_ENCENDIDO_MIN=6
 COMPROBACIONES_INACTIVO=3  # x 2 min
-DESPERTAR_CADA_MIN=0       # 0 = solo WoL o el botón (lo manda despertar-si-hay-tareas.py)
+DESPERTAR_CADA_MIN=0       # 0 = solo WoL o el botón (lo manda el NAS al haber tareas en cola)
 ```
 
 ## Problemas
@@ -156,8 +156,8 @@ mini PC `ethtool <tarjeta> | grep Wake-on` (debe ser `g`), `/run/minipc-wol-apag
 **Resuelto:** con «Resume By PCI-E Device» activado en la BIOS (la I211 es PCIe), `probar-wol.sh` da
 «WoL FUNCIONA: despertó a los 92 s» (el RTC de respaldo era a los 420 s). Sin ese ajuste solo despertaba el RTC.
 No suspendas el mini PC (S3) para probar: no volvió ni por RTC ni por WoL.
-`DESPERTAR_CADA_MIN` queda en **0**: el mini PC no se enciende solo por RTC. Lo despierta
-`despertar-si-hay-tareas.py` (WoL) cuando hay tareas en cola para el agente (ver más abajo).
+`DESPERTAR_CADA_MIN` queda en **0**: el mini PC no se enciende solo por RTC. Lo despierta el NAS por WoL cuando hay
+tareas en cola para el agente (ver «Estado actual» al final).
 
 ## Pasar el agente al mini PC y observar un ciclo (lista de comprobación)
 
@@ -180,7 +180,16 @@ Hacerlo desde una terminal normal del portátil, **no** desde una tarea del agen
    `./instalar-despertar-tareas.sh` para actualizar la copia.
 6. Para volver atrás: `./cambiar-agente.sh portatil` (con el mini PC encendido).
 
-Estado al preparar esta lista (07/12/2026, 17:32): mini PC encendido en 192.168.1.134 con 23 min de uptime,
-`minipc.conf` con `MODO=poweroff`, `MIN_ENCENDIDO_MIN=6`, `COMPROBACIONES_INACTIVO=3`, `DESPERTAR_CADA_MIN=0`;
-temporizador `minipc-apagado-inactivo.timer` activo; servicio `tablero-agente` en el mini PC `disabled` (aún sin
-activar, como se instaló).
+## Estado actual (07/12/2026, noche)
+
+- **El agente funciona en el mini PC** (`cambiar-agente.sh minipc` hecho); en el portátil está desactivado.
+- **IPs fijas**, fuera del rango DHCP del router (.128-.253; el usuario de la operadora no deja reservar IPs):
+  mini PC **192.168.1.20** (`MINIPC_IP` en `config.env`, también en la autoinstalación) y NAS **192.168.1.21**.
+- **Quién lo despierta: el NAS, no el portátil.** El tablero, al poner tareas en cola, escribe la hora en
+  `despertar.json` de la rama `despertar` del repo `dhexen/tablero`; el NAS (D-Link DNS-320L con Alt-F) la lee cada
+  3 min y manda el WoL. Scripts y detalles en `despertador-nas/` del repo del tablero. Así el portátil se puede
+  apagar.
+- El emisor del portátil (`despertar-si-hay-tareas.py` y el temporizador `minipc-despertar-tareas`) queda **obsoleto
+  y desactivado**: solo miraba este repo y necesitaba el portátil encendido. Se conserva por si se vuelve a usar.
+- Credenciales (clave SSH del mini PC, contraseñas del mini PC y del NAS): en el portátil (`~/.ssh/`,
+  `~/.config/minipc/`), en el PC Windows (`credenciales-casa/`) y en el NAS (`/mnt/sda2/credenciales-casa/`).
