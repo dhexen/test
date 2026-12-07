@@ -175,6 +175,9 @@ Hacerlo desde una terminal normal del portátil, **no** desde una tarea del agen
 5. Observar el encendido: con `DESPERTAR_CADA_MIN=0` no vuelve solo por RTC. Lo enciende
    `despertar-si-hay-tareas.py` (WoL, cada 5 min desde el temporizador `minipc-despertar-tareas` del portátil) en
    cuanto hay tareas `agent: cola` en `main`. Log: `~/.local/state/minipc/despertar-si-hay-tareas.log`.
+   El emisor corre desde una copia en `~/.local/share/minipc-emisor/` (el agente cambia de rama en el repo, así
+   que no se usa el árbol de trabajo). Si cambias `despertar-si-hay-tareas.py`, vuelve a ejecutar
+   `./instalar-despertar-tareas.sh` para actualizar la copia.
 6. Para volver atrás: `./cambiar-agente.sh portatil` (con el mini PC encendido).
 
 Estado al preparar esta lista (07/12/2026, 17:32): mini PC encendido en 192.168.1.134 con 23 min de uptime,
