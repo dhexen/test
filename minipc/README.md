@@ -152,3 +152,9 @@ mini PC `ethtool <tarjeta> | grep Wake-on` (debe ser `g`), `/run/minipc-wol-apag
 - Con `Wake-on: g`, `power/wakeup=enabled` y el puerto PCIe en `/proc/acpi/wakeup` activado, el WoL **no despertó
   desde apagado**; el RTC (`rtcwake`) **sí** (`probar-wol.sh`: «fue el RTC; el WoL NO funciona»).
 - Mientras el WoL no funcione, `DESPERTAR_CADA_MIN` en `/etc/minipc/minipc.conf` hace que se encienda solo cada N minutos.
+
+**Resuelto:** con «Resume By PCI-E Device» activado en la BIOS (la I211 es PCIe), `probar-wol.sh` da
+«WoL FUNCIONA: despertó a los 92 s» (el RTC de respaldo era a los 420 s). Sin ese ajuste solo despertaba el RTC.
+No suspendas el mini PC (S3) para probar: no volvió ni por RTC ni por WoL.
+`DESPERTAR_CADA_MIN=15` se queda como red de seguridad (se enciende cada 15 min a mirar el tablero aunque nadie
+mande un WoL); ponlo a 0 si algo va a enviarle el WoL (`despertar.py`) cuando haya tareas.
