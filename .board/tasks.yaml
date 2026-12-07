@@ -60,7 +60,7 @@ tasks:
       - title: "Preparar instalación desatendida de Ubuntu"
         status: hecho
       - title: "Instalar Ubuntu en el mini PC"
-        status: en_curso
+        status: pendiente
       - title: "Instalar herramientas del agente (git, gh, node, Claude Code, docker)"
         status: pendiente
       - title: "Configurar agente sin sesión iniciada"
@@ -78,7 +78,7 @@ tasks:
         options: ["Borrar todo el disco; me preparas un USB autoinstall y lo pincho yo", "Borrar todo el disco; instálalo tú por SSH/red si es posible", "Conservar lo que hay y dejar Ubuntu junto a ello (dual boot)", "Solo prepara la guía y los scripts, que la instalación la hago yo"]
         answer: "Borrar todo el disco; instálalo tú por SSH/red si es posible"
       - title: "Probar arranque por red (WoL + PXE) del mini PC"
-        status: hecho
+        status: en_curso
       - title: "Decidir: ¿Puedes encender el mini PC (o mirar su pantalla) para que arranque por red? Ahora no responde a WoL ni pide PXE."
         status: hecho
         notes: "Sin presencia física no puedo saber si está apagado, sin red o con la BIOS sin PXE/WoL; el servidor PXE ya está armado esperándolo."
