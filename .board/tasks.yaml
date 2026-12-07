@@ -195,3 +195,13 @@ tasks:
     status: en_curso
     updated: 2026-12-07
     agent: trabajando
+    agent_model: sonnet
+    subtasks:
+      - title: "Script de captura (enlace, contadores, pings, DNS, TCP)"
+        status: pendiente
+      - title: "Generador del informe Markdown"
+        status: pendiente
+      - title: "Probar con ejecución corta y datos sintéticos"
+        status: pendiente
+      - title: "README de uso e interpretación"
+        status: pendiente
