@@ -42,4 +42,4 @@ tasks:
     why: "Quiero sustituir el portatil actual que hace de agente de claude por un mini pc que tiene lan wakeup y entonces solo se encenderia cuando tuviera algo que hacer y cuando no estuviera apagado."
     status: en_curso
     updated: 2026-12-07
-    agent: cola
+    agent: trabajando
