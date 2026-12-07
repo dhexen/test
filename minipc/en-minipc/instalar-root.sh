@@ -8,6 +8,8 @@ chmod 755 "$D"/*.sh
 mkdir -p /etc/minipc
 [ -f /etc/minipc/minipc.conf ] || sed "s/^USUARIO=.*/USUARIO=$USUARIO/" "$D/minipc.conf" > /etc/minipc/minipc.conf
 cp "$D"/systemd/*.service "$D"/systemd/*.timer /etc/systemd/system/
+mkdir -p /usr/lib/systemd/system-shutdown
+install -m 755 "$D/wol-apagado.sh" /usr/lib/systemd/system-shutdown/minipc-wol
 systemctl enable minipc-wol.service minipc-apagado-inactivo.timer minipc-orden-arranque.service || true
 # Sin suspensión por inactividad del propio sistema: el apagado lo decide minipc-apagado-inactivo.
 mkdir -p /etc/systemd/logind.conf.d

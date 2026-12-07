@@ -128,3 +128,17 @@ DESPERTAR_CADA_MIN=15      # 0 = solo WoL o el botón
   `http://192.168.1.138:8085` (cortafuegos del portátil).
 - **Reinstalar desde cero**: `./servidor-pxe.sh armar && ./servidor-pxe.sh arrancar` y reiniciar el mini PC
   arrancando por red.
+
+## Wake-on-LAN: prueba y diagnóstico
+
+```bash
+./probar-wol.sh     # apaga el mini PC (con despertar por RTC de respaldo) y lo intenta despertar por WoL
+./aplicar-wol.sh    # lleva al mini PC ya instalado los scripts de WoL actuales
+```
+
+`probar-wol.sh` nunca deja el equipo apagado: programa el RTC (`RESPALDO_S`, 420 s por defecto) antes de
+apagarlo y dice si despertó por WoL (antes del RTC) o solo por el RTC. Los scripts activan WoL en el
+arranque, al apagar el servicio y en un hook final de `systemd-shutdown` (`/usr/lib/systemd/system-shutdown/minipc-wol`),
+además del permiso de despertar del dispositivo PCI (`power/wakeup`). Si aun así no despierta, mira en el
+mini PC `ethtool <tarjeta> | grep Wake-on` (debe ser `g`), `/run/minipc-wol-apagado.log` y en la BIOS
+«Wake on LAN / Power On by PCI-E», ErP/EuP desactivado y la tarjeta correcta (hay dos cableadas).
