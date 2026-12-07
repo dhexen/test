@@ -126,6 +126,7 @@ tasks:
     title: "Pasar el agente al mini PC y comprobar el apagado automático"
     description: "Ejecutar minipc/cambiar-agente.sh minipc desde una terminal normal (no desde el agente) para que el mini PC pase a ser el agente del tablero, y observar un ciclo completo: trabaja, se queda sin tareas, se apaga solo a los ~6 min y vuelve a encenderse (WoL o RTC cada 15 min). Decidir también si se deja DESPERTAR_CADA_MIN=15 o se pone a 0 con algo que envíe el WoL cuando haya tareas."
     why: "El kit, Ubuntu y el WoL están listos y verificados, pero el agente sigue en el portátil y el apagado automático solo actúa con el agente activo; no se puede activar desde dentro del propio agente sin pararlo ni duplicarlo. Sale de una petición hecha en T-003."
-    status: pendiente
+    status: en_curso
     related: T-003
     updated: 2026-12-07
+    agent: cola
