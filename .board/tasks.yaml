@@ -171,3 +171,11 @@ tasks:
         notes: "El agente no puede pararse a sí mismo con cambiar-agente.sh, y el ciclo depende de esa acción y de esperar más tiempo del que cabe en esta sesión sin supervisión."
         options: ["Sí: cierro la tarea (en esta sesión o en una nueva)","No todavía: lo hago y vuelvo en otra sesión para cerrarla"]
         answer: "No todavía: lo hago y vuelvo en otra sesión para cerrarla"
+  - id: T-004
+    title: "Prueba del agente en el mini PC"
+    description: "Tarea de prueba para comprobar que el agente funciona en el mini PC de punta a punta: crear el archivo PRUEBA-MINIPC.md con una línea que diga en qué equipo se hizo (salida de hostname) y la fecha, y abrir el pull request."
+    why: "Comprobar el encendido por WoL desde el NAS y que el agente del mini PC acaba una tarea real (T-019 del tablero)."
+    status: en_curso
+    model: haiku
+    updated: 2026-12-07
+    agent: cola
