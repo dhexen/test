@@ -122,3 +122,10 @@ tasks:
         notes: "La tarjeta con tu MAC es una I211 PCIe y el WoL no despierta desde apagado aunque Ubuntu lo tiene activado; solo el RTC funcionó. Además la suspensión de prueba lo dejó colgado y hay que reiniciarlo a mano."
         options: ["Pulso el botón, activo «Resume By PCI-E Device» en la BIOS y relanzo la tarea", "Pulso el botón y prefiero el despertar por RTC cada N minutos en vez de WoL", "Pulso el botón pero no encuentro esos ajustes: copio las opciones de la BIOS", "Déjalo pendiente: no puedo tocar el mini PC ahora"]
         answer: "Pulso el botón, activo «Resume By PCI-E Device» en la BIOS y relanzo la tarea"
+  - id: T-003b
+    title: "Pasar el agente al mini PC y comprobar el apagado automático"
+    description: "Ejecutar minipc/cambiar-agente.sh minipc desde una terminal normal (no desde el agente) para que el mini PC pase a ser el agente del tablero, y observar un ciclo completo: trabaja, se queda sin tareas, se apaga solo a los ~6 min y vuelve a encenderse (WoL o RTC cada 15 min). Decidir también si se deja DESPERTAR_CADA_MIN=15 o se pone a 0 con algo que envíe el WoL cuando haya tareas."
+    why: "El kit, Ubuntu y el WoL están listos y verificados, pero el agente sigue en el portátil y el apagado automático solo actúa con el agente activo; no se puede activar desde dentro del propio agente sin pararlo ni duplicarlo. Sale de una petición hecha en T-003."
+    status: pendiente
+    related: T-003
+    updated: 2026-12-07
