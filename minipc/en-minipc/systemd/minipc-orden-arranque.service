@@ -1,0 +1,9 @@
+[Unit]
+Description=Arrancar del disco antes que por red (UEFI)
+
+[Service]
+Type=oneshot
+ExecStart=/opt/minipc/orden-arranque.sh
+
+[Install]
+WantedBy=multi-user.target

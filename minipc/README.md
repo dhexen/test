@@ -1,0 +1,130 @@
+# Mini PC del agente del tablero
+
+Kit para instalar Ubuntu Server 26.04.1 **por red, sin USB**, en el mini PC (MAC `00:d8:61:7a:c5:ac`) y dejarlo
+listo para hacer de agente del tablero en lugar del portátil, encendiéndose solo cuando hace falta.
+
+Todo corre en el portátil actual **sin sudo** (Docker con red de host). Los datos generados (ISO, árbol TFTP,
+configuración ya rellena) van a `~/minipc-pxe`, fuera del repo. La clave SSH es `~/.ssh/id_ed25519_minipc` y la
+contraseña del usuario en el mini PC, `~/.config/minipc/clave`.
+
+## Cómo funciona
+
+```text
+ mini PC                         portátil (192.168.1.138)                       router
+ ───────                         ────────────────────────                       ──────
+ arranca por red ── DHCP ──────────────────────────────────────────────────────▶ le da IP
+                 ◀─ proxy-DHCP: "arranca bootx64.efi" ── dnsmasq (solo su MAC)
+                 ── TFTP shim → grub → kernel+initrd ─▶ dnsmasq
+                 ── HTTP ubuntu.iso + autoinstall ────▶ nginx :8085
+ instala Ubuntu (borra el disco), al final ── GET /instalado ─▶ vigilante: desarma el PXE
+ reinicia desde el disco
+                 ◀── SSH: provisionar.sh ─────────────── vigilante (mise, node, python, Claude Code, agente…)
+                                                         para el servidor PXE y avisa por ntfy
+```
+
+- **dnsmasq en modo proxy-DHCP**: el router sigue repartiendo IPs. dnsmasq solo añade la información de
+  arranque y **solo a la MAC del mini PC** (`dhcp-ignore=tag:!minipc`), así que no afecta a ningún otro equipo.
+- **UEFI y BIOS**: shim + GRUB firmados por Canonical (válidos con Secure Boot) y pxelinux para BIOS antiguas.
+- **Verificación**: la ISO se comprueba con el `SHA256SUMS` oficial. El tarball netboot no tiene suma publicada,
+  así que se comprueba que su kernel, initrd y shim son idénticos a los de la ISO.
+- **Sin bucles de reinstalación**: en cuanto el instalador avisa (`/instalado`), el vigilante cambia el menú de
+  red a "arrancar del disco". En el sistema instalado, `minipc-orden-arranque` pone `ubuntu` el primero en UEFI.
+
+## Requisitos del mini PC (BIOS/UEFI)
+
+| Ajuste | Valor | Para qué |
+|---|---|---|
+| Network Stack / PXE Boot / "Boot from LAN" | **Activado** | arrancar el instalador por red |
+| Orden de arranque | red (IPv4 PXE) antes que el disco, **o** disco vacío | que coja el instalador |
+| Wake on LAN / "Power On by PCI-E" / "Resume by LAN" | **Activado** | encenderlo a distancia |
+| ErP / EuP / Deep Sleep | **Desactivado** | si está activo, la tarjeta se apaga del todo y WoL no funciona |
+| Restore on AC power loss | a gusto (p. ej. *Power On*) | que vuelva solo tras un apagón |
+| Secure Boot | da igual | shim y GRUB van firmados |
+
+**RAM mínima: 8 GB.** El instalador descarga la ISO (2,9 GB) en un tmpfs que ocupa la mitad de la RAM: con
+6 GB falla ("No space left on device"; comprobado en la VM de prueba).
+
+## Uso
+
+```bash
+cd minipc
+./preparar-pxe.sh            # descarga y verifica Ubuntu, genera claves y configuración (una vez)
+./servidor-pxe.sh arrancar   # dnsmasq + nginx + vigilante; queda "armado" esperando al mini PC
+./despertar.py               # intenta encenderlo por WoL; si no responde, pulsa su botón de encendido
+tail -f ~/minipc-pxe/vigilante.log
+```
+
+Lo demás va solo: se instala (unos 10-15 min), reinicia, el vigilante entra por SSH y lo aprovisiona
+(`~/minipc-pxe/provisionar.log`), para el servidor PXE y avisa por ntfy.
+
+Después, para que el agente pase del portátil al mini PC (nunca los dos a la vez):
+
+```bash
+./cambiar-agente.sh minipc     # y para volver: ./cambiar-agente.sh portatil
+./cambiar-agente.sh estado
+```
+
+No lo lances desde una tarea del propio agente: pararía el agente que la está ejecutando.
+
+Otras órdenes:
+
+| Orden | Qué hace |
+|---|---|
+| `./servidor-pxe.sh estado` / `logs` | estado del servidor, el vigilante y los registros de dnsmasq y nginx |
+| `./servidor-pxe.sh armar` | volver a instalar en el próximo arranque por red (**borra el disco**) |
+| `./servidor-pxe.sh desarmar` | el arranque por red solo pasa al disco |
+| `./servidor-pxe.sh parar` | para contenedores y vigilante |
+| `./provisionar.sh [ip]` | reaprovisionar a mano (idempotente) |
+| `./buscar-minipc.sh` | IP actual del mini PC según su MAC |
+| `ssh -i ~/.ssh/id_ed25519_minipc dhexen@agente-minipc.local` | entrar (también funciona con la clave de tu PC con Windows) |
+| `prueba-vm/probar-en-vm.sh arrancar` | prueba la instalación entera en una VM con la misma MAC |
+
+## Qué queda instalado en el mini PC
+
+- Ubuntu Server 26.04.1 en LVM sobre todo el disco, hostname `agente-minipc` (también `agente-minipc.local` por
+  mDNS), usuario `dhexen` (sudo con la contraseña de `~/.config/minipc/clave`, SSH solo con clave).
+- Paquetes: git, gh, docker (+compose, buildx; el usuario está en el grupo `docker`), build-essential y librerías
+  para compilar, jq, ripgrep, rsync, tmux, ethtool, avahi.
+- Usuario: mise con node LTS, python y ruby (como el portátil), Claude Code (instalador nativo), `~/tablero` y el
+  servicio de usuario `tablero-agente` (instalado **sin activar**), `config.json` y `secretos` del agente (con
+  `open_vscode: false`), `~/.gitconfig`, ajustes, skills y memorias de Claude Code, la carpeta `rpg-books`.
+  Linger activado: los servicios de usuario arrancan sin iniciar sesión.
+- No se copia tu sesión interactiva de Claude (`~/.claude/.credentials.json`): el agente usa
+  `CLAUDE_CODE_OAUTH_TOKEN` de `secretos`. Si quieres usar `claude` a mano en el mini PC, inicia sesión allí.
+
+## Encendido y apagado automáticos
+
+En el mini PC, `minipc-apagado-inactivo.timer` mira cada 2 minutos. Lo **apaga** cuando el agente lleva
+`COMPROBACIONES_INACTIVO` comprobaciones seguidas sin trabajo. Nunca lo apaga si:
+
+- el agente no está en marcha (por ejemplo, antes de `cambiar-agente.sh minipc`);
+- Claude u otra orden del agente se está ejecutando;
+- hay alguien conectado por SSH o en consola;
+- lleva menos de `MIN_ENCENDIDO_MIN` minutos encendido;
+- existe `/etc/minipc/no-apagar`.
+
+Antes de apagarse:
+
+- activa WoL en la tarjeta (también se activa en cada arranque, con netplan `wakeonlan: true` y `ethtool`);
+- si `DESPERTAR_CADA_MIN` es mayor que 0, programa el reloj RTC para volver a encenderse solo y mirar el tablero.
+
+Para encenderlo cuando haga falta: `./despertar.py` desde cualquier equipo de la LAN, el botón o el RTC.
+
+Configuración en `/etc/minipc/minipc.conf`:
+
+```bash
+MODO=poweroff              # poweroff | suspend | nada
+MIN_ENCENDIDO_MIN=6
+COMPROBACIONES_INACTIVO=3  # x 2 min
+DESPERTAR_CADA_MIN=15      # 0 = solo WoL o el botón
+```
+
+## Problemas
+
+- **No arranca por red**: mira `./servidor-pxe.sh logs`. Si no aparece ninguna línea `PXE(enp0s31f6) … proxy`
+  con su MAC, el mini PC no está intentando arrancar por red (activa *Network Stack* en la BIOS o pulsa F12/F11/F7
+  al encender para elegir "UEFI: PXE IPv4").
+- **El instalador se para**: conecta una pantalla. Casi siempre es la RAM (menos de 8 GB) o que no llega a
+  `http://192.168.1.138:8085` (cortafuegos del portátil).
+- **Reinstalar desde cero**: `./servidor-pxe.sh armar && ./servidor-pxe.sh arrancar` y reiniciar el mini PC
+  arrancando por red.
