@@ -35,14 +35,36 @@ case "${1:-estado}" in
       -v "$ETC/dnsmasq.conf:/etc/dnsmasq-minipc.conf:ro" -v "$TFTP:/srv/tftp:ro" minipc-dnsmasq >/dev/null
     docker run -d --name minipc-pxe-http --restart unless-stopped --net host \
       -v "$ETC/nginx.conf:/etc/nginx/conf.d/default.conf:ro" -v "$PXE_DIR/http:/srv/http:ro" nginx:alpine >/dev/null
+    # Vigilante: termina la instalación y aprovisiona solo, aunque nadie esté mirando.
+    mkdir -p "$HOME/.config/systemd/user"
+    cat > "$HOME/.config/systemd/user/minipc-vigilante.service" <<UNIT
+[Unit]
+Description=Vigila la instalación del mini PC del agente y lo aprovisiona
+After=network-online.target
+
+[Service]
+Environment=PATH=$PATH
+ExecStart=$KIT/vigilante.sh
+Restart=on-failure
+RestartSec=60
+
+[Install]
+WantedBy=default.target
+UNIT
+    systemctl --user daemon-reload
+    systemctl --user enable minipc-vigilante.service >/dev/null 2>&1
+    systemctl --user restart minipc-vigilante.service
     sleep 2
     "$0" estado ;;
   parar)
     docker rm -f minipc-pxe-dhcp minipc-pxe-http >/dev/null 2>&1 || true
+    # Desde el propio vigilante solo se paran los contenedores (él se desactiva solo).
+    [ -n "${MINIPC_DESDE_VIGILANTE:-}" ] || systemctl --user disable --now minipc-vigilante.service >/dev/null 2>&1 || true
     echo "Servidor PXE parado" ;;
   estado)
     echo "Estado: $(cat "$PXE_DIR/estado" 2>/dev/null || echo 'sin preparar')"
     docker ps -a --filter name=minipc-pxe --format '{{.Names}}: {{.Status}}'
+    echo "Vigilante: $(systemctl --user is-active minipc-vigilante.service 2>/dev/null)"
     curl -fsS -o /dev/null -w "HTTP %{http_code} en http://$PXE_IP:$PXE_HTTP_PORT/autoinstall/user-data\n" \
       "http://$PXE_IP:$PXE_HTTP_PORT/autoinstall/user-data" || echo "HTTP no responde" ;;
   armar)    echo armado > "$PXE_DIR/estado"; date +%s > "$PXE_DIR/armado-desde"; rm -f "$PXE_DIR/aviso-iso"

@@ -13,7 +13,7 @@ log() { echo "$(date '+%F %T') $*" | tee -a "$LOG"; }
 avisar() {
   local cfg="$HOME/.config/tablero-agente" topic token
   topic="$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1])).get("ntfy_topic",""))' "$cfg/config.json" 2>/dev/null)"
-  [ -n "$topic" ] || return 0
+  [ -n "$topic" ] && [ -z "${MINIPC_SIN_AVISOS:-}" ] || return 0
   token="$(sed -n 's/^NTFY_TOKEN=//p' "$cfg/secretos" 2>/dev/null)"
   curl -fsS -m 15 ${token:+-H "Authorization: Bearer $token"} -H "Title: Mini PC" -d "$1" "https://ntfy.sh/$topic" >/dev/null || true
 }
@@ -43,7 +43,7 @@ while true; do
           log "Mini PC accesible en $host: aprovisionando (registro en $PXE_DIR/provisionar.log)"
           if "$KIT/provisionar.sh" "$host" > "$PXE_DIR/provisionar.log" 2>&1; then
             echo aprovisionado > "$PXE_DIR/estado"
-            "$KIT/servidor-pxe.sh" parar >/dev/null
+            MINIPC_DESDE_VIGILANTE=1 "$KIT/servidor-pxe.sh" parar >/dev/null
             log "Aprovisionado. Servidor PXE parado. Vigilante terminado."
             avisar "Mini PC listo ($host). Falta pasarle el agente: minipc/cambiar-agente.sh minipc"
             systemctl --user disable minipc-vigilante.service 2>/dev/null
