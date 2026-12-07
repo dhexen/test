@@ -133,7 +133,7 @@ tasks:
     agent_model: haiku
     subtasks:
       - title: "Revisar y dejar lista la lista de comprobación del cambio de agente"
-        status: pendiente
+        status: hecho
       - title: "Ejecutar cambiar-agente.sh minipc desde una terminal normal"
         status: pendiente
       - title: "Observar un ciclo completo: trabaja, se apaga a los ~6 min, vuelve a encender"
