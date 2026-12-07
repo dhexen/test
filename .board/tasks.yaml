@@ -62,9 +62,9 @@ tasks:
       - title: "Instalar Ubuntu en el mini PC"
         status: hecho
       - title: "Instalar herramientas del agente (git, gh, node, Claude Code, docker)"
-        status: en_curso
+        status: hecho
       - title: "Configurar agente sin sesión iniciada"
-        status: pendiente
+        status: en_curso
       - title: "Configurar Wake-on-LAN y apagado automático"
         status: pendiente
       - title: "Decidir: ¿Cuál es el mini PC en la red (IP o MAC) y cómo accedo a él ahora mismo?"
