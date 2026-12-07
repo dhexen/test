@@ -157,8 +157,8 @@ tasks:
         options: ["Dejar 15 (simple, latencia de hasta 15 min)", "Poner 0 y crear un emisor de WoL que se dispare al haber tareas pendientes (más piezas, latencia mínima)"]
         answer: "Poner 0 y crear un emisor de WoL que se dispare al haber tareas pendientes (más piezas, latencia mínima)"
       - title: "Crear el emisor de WoL que se dispara al haber tareas pendientes"
-        status: en_curso
+        status: hecho
       - title: "Probar el emisor con el mini PC apagado"
-        status: pendiente
+        status: hecho
       - title: "Poner DESPERTAR_CADA_MIN=0 en el kit y en el mini PC"
-        status: pendiente
+        status: hecho
