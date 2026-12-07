@@ -1,0 +1,6 @@
+[Unit]
+Description=Apagar el mini PC si el agente del tablero no tiene trabajo
+
+[Service]
+Type=oneshot
+ExecStart=/opt/minipc/apagado-inactivo.sh

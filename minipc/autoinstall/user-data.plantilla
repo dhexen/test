@@ -1,0 +1,91 @@
+#cloud-config
+# Autoinstalación desatendida de Ubuntu Server para el mini PC del agente.
+# La rellena preparar-pxe.sh (los @VALORES@) y la sirve por HTTP al instalador.
+# ATENCIÓN: borra entero el disco más grande del equipo.
+autoinstall:
+  version: 1
+  interactive-sections: []
+  refresh-installer:
+    update: false
+  locale: @LOCALE@
+  keyboard:
+    layout: es
+  timezone: @TIMEZONE@
+
+  # Red: DHCP por la tarjeta cableada, con Wake-on-LAN (paquete mágico) activado.
+  network:
+    version: 2
+    ethernets:
+      lan:
+        match:
+          macaddress: "@MAC@"
+        dhcp4: true
+        wakeonlan: true
+
+  # Disco: todo el disco más grande, con LVM ocupando el 100 %.
+  storage:
+    layout:
+      name: lvm
+      sizing-policy: all
+
+  ssh:
+    install-server: true
+    allow-pw: false
+
+  updates: security
+  packages:
+    - git
+    - curl
+    - wget
+    - jq
+    - rsync
+    - unzip
+    - zip
+    - ethtool
+    - efibootmgr
+    - avahi-daemon
+    - build-essential
+    - pkg-config
+    - libssl-dev
+    - zlib1g-dev
+    - libyaml-dev
+    - libffi-dev
+    - libreadline-dev
+    - libbz2-dev
+    - libsqlite3-dev
+    - liblzma-dev
+    - docker.io
+    - docker-compose-v2
+    - docker-buildx
+    - gh
+    - python3
+    - python3-venv
+    - ripgrep
+    - tmux
+    - htop
+
+  late-commands:
+    # Scripts propios del mini PC: WoL al arrancar/apagar, apagado si no hay trabajo, orden de arranque.
+    - curl -fsS http://@PXE_IP@:@PXE_HTTP_PORT@/en-minipc.tar.gz -o /target/tmp/en-minipc.tar.gz
+    - curtin in-target -- bash -c 'mkdir -p /opt/minipc && tar -xzf /tmp/en-minipc.tar.gz -C /opt/minipc && bash /opt/minipc/instalar-root.sh @USER@'
+    # Servicios de usuario sin sesión iniciada (el agente es un servicio systemd del usuario).
+    - mkdir -p /target/var/lib/systemd/linger && touch /target/var/lib/systemd/linger/@USER@
+    # Aviso al equipo que sirve la instalación: deja de ofrecer el instalador a esta MAC.
+    - curl -fsS "http://@PXE_IP@:@PXE_HTTP_PORT@/instalado?mac=@MAC@" -o /dev/null || true
+
+  shutdown: reboot
+
+  # Configuración del sistema instalado (cloud-init en el primer arranque).
+  user-data:
+    hostname: @HOSTNAME@
+    preserve_hostname: false
+    users:
+      - name: @USER@
+        gecos: @USER@
+        shell: /bin/bash
+        groups: [adm, cdrom, sudo, dip, plugdev, users, docker]
+        lock_passwd: false
+        passwd: "@PASSWORD_HASH@"
+        ssh_authorized_keys: @SSH_KEYS_JSON@
+    runcmd:
+      - [systemctl, enable, --now, minipc-wol.service, minipc-apagado-inactivo.timer, minipc-orden-arranque.service]

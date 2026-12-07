@@ -1,0 +1,7 @@
+DEFAULT install
+TIMEOUT 50
+PROMPT 0
+LABEL install
+  KERNEL linux
+  INITRD initrd
+  APPEND root=/dev/ram0 ramdisk_size=1500000 ip=dhcp iso-url=http://@PXE_IP@:@PXE_HTTP_PORT@/ubuntu.iso cloud-config-url=/dev/null autoinstall ds=nocloud;s=http://@PXE_IP@:@PXE_HTTP_PORT@/autoinstall/ ---
