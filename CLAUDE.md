@@ -15,6 +15,15 @@ El estado del proyecto vive en `.board/tasks.yaml`. Es la única fuente de verda
 - Si una tarea tiene varios pasos o decisiones por tomar, desglósala en `subtasks` (cada una con `title`, `status` y, si hace falta, `notes`). Las decisiones abiertas se titulan «Decidir: …» y en `notes` van las opciones; al decidir, pasa la subtarea a `hecho` y anota lo elegido.
 - Haz commit de `.board/tasks.yaml` junto con el código al que se refiere, y haz push: el tablero lee la rama por defecto en GitHub, no tu disco.
 
+<!-- notas del agente: inicio (las mantiene el agente del tablero) -->
+## Notas del agente
+
+Lo aprendido en tareas anteriores de este repo (lo apunta el agente del tablero al acabar cada tarea; si algo está mal, bórralo sin más).
+
+- En el mini PC (MSI Cubi B1591) la tarjeta con cable es la Intel I211 PCIe (`enp3s0`, MAC …:ac) y para que el WoL despierte desde apagado hay que activar «Resume By PCI-E Device» en la BIOS (el «Resume by LAN» es de la I219 onboard); `minipc/probar-wol.sh` lo comprueba con un RTC de respaldo.
+- No suspender el mini PC (S3) para pruebas: con `rtcwake -m no` + `systemctl suspend` no volvió ni por RTC ni por WoL y hubo que pulsar el botón.
+<!-- notas del agente: fin -->
+
 <!-- modelos: inicio (lo mantiene el agente del tablero) -->
 ## Modelos: el más barato que haga bien cada cosa
 
