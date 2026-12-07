@@ -129,7 +129,7 @@ tasks:
     status: en_curso
     related: T-003
     updated: 2026-12-07
-    agent: esperando
+    agent: cola
     agent_model: haiku
     agent_session: ff8ddace-4fdd-475d-ae83-9dab5608df5e
     agent_branch: agente/t-003b-pasar-el-agente-al-mini-pc-y-comprobar-e
@@ -149,12 +149,12 @@ tasks:
       - title: "Decidir: ¿Quién ejecuta el cambio de agente y la observación del ciclo?"
         status: hecho
         notes: "El agente no puede pararse a sí mismo con cambiar-agente.sh minipc, y observar un apagado y un reencendido dura más de 15–20 min de espera real que no cabe en una sesión sin supervisión."
-        options: ["Lo ejecutas tú desde una terminal normal y, cuando termine la observación, lo marcas en el tablero o pides una sesión nueva para cerrar la tarea", "El agente lo programa con systemd-run --user para después de terminar esta sesión, y luego tú verificas el ciclo"]
+        options: ["Lo ejecutas tú desde una terminal normal y, cuando termine la observación, lo marcas en el tablero o pides una sesión nueva para cerrar la tarea","El agente lo programa con systemd-run --user para después de terminar esta sesión, y luego tú verificas el ciclo"]
         answer: "Lo ejecutas tú desde una terminal normal y, cuando termine la observación, lo marcas en el tablero o pides una sesión nueva para cerrar la tarea"
       - title: "Decidir: ¿Dejamos DESPERTAR_CADA_MIN=15 o lo ponemos a 0?"
         status: hecho
         notes: "Con 15 el mini PC se enciende cada 15 min aunque no haya tareas; con 0 hace falta un emisor de WoL que se dispare al haber tareas, que hoy no existe."
-        options: ["Dejar 15 (simple, latencia de hasta 15 min)", "Poner 0 y crear un emisor de WoL que se dispare al haber tareas pendientes (más piezas, latencia mínima)"]
+        options: ["Dejar 15 (simple, latencia de hasta 15 min)","Poner 0 y crear un emisor de WoL que se dispare al haber tareas pendientes (más piezas, latencia mínima)"]
         answer: "Poner 0 y crear un emisor de WoL que se dispare al haber tareas pendientes (más piezas, latencia mínima)"
       - title: "Crear el emisor de WoL que se dispara al haber tareas pendientes"
         status: hecho
@@ -163,6 +163,7 @@ tasks:
       - title: "Poner DESPERTAR_CADA_MIN=0 en el kit y en el mini PC"
         status: hecho
       - title: "Decidir: ¿Ejecutas tú `cd minipc && ./cambiar-agente.sh minipc` desde una terminal normal, y observas después el ciclo completo (apagado a los ~6 min y reencendido por WoL)?"
-        status: pendiente
+        status: hecho
         notes: "El agente no puede pararse a sí mismo con cambiar-agente.sh, y observar el apagado y el reencendido requiere esperar más de lo que cabe en una sesión sin supervisión."
-        options: ["Sí: lo ejecuto yo ahora y aviso cuando el ciclo esté observado (o abro una sesión nueva para cerrar la tarea)", "No: prefiero que el agente lo programe con systemd-run --user para después de esta sesión, y verifico yo el ciclo"]
+        options: ["Sí: lo ejecuto yo ahora y aviso cuando el ciclo esté observado (o abro una sesión nueva para cerrar la tarea)","No: prefiero que el agente lo programe con systemd-run --user para después de esta sesión, y verifico yo el ciclo"]
+        answer: "Sí: lo ejecuto yo ahora y aviso cuando el ciclo esté observado (o abro una sesión nueva para cerrar la tarea)"
