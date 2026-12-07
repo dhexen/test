@@ -180,3 +180,6 @@ tasks:
     updated: 2026-12-07
     agent: trabajando
     agent_model: haiku
+    subtasks:
+      - title: "Crear PRUEBA-MINIPC.md con hostname y fecha"
+        status: hecho
