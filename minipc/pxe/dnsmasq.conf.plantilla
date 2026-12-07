@@ -1,0 +1,16 @@
+# dnsmasq en modo proxy-DHCP + TFTP: el router sigue dando las IP; esto solo añade
+# la información de arranque por red, y SOLO para la MAC del mini PC.
+port=0
+log-dhcp
+interface=@PXE_IFACE@
+bind-dynamic
+dhcp-range=@PXE_SUBNET@,proxy
+dhcp-host=@MAC@,set:minipc
+dhcp-ignore=tag:!minipc
+# El tipo de cliente (CSA) ya distingue la arquitectura. Los UEFI x64 reales se anuncian casi siempre
+# como 7 (BC_EFI) y algunos como 9 (X86-64_EFI): se atienden los dos. BIOS = x86PC (se añade «.0»).
+pxe-service=tag:minipc,x86PC,"Instalar Ubuntu",pxelinux
+pxe-service=tag:minipc,BC_EFI,"Instalar Ubuntu",bootx64.efi
+pxe-service=tag:minipc,X86-64_EFI,"Instalar Ubuntu",bootx64.efi
+enable-tftp
+tftp-root=/srv/tftp

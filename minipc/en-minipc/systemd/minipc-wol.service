@@ -1,0 +1,14 @@
+[Unit]
+Description=Activar Wake-on-LAN en la tarjeta cableada
+After=network.target
+Before=shutdown.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/opt/minipc/wol.sh
+# También al apagar: algunos controladores lo pierden al cambiar de estado.
+ExecStop=/opt/minipc/wol.sh
+
+[Install]
+WantedBy=multi-user.target
