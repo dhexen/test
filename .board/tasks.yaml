@@ -50,6 +50,7 @@ tasks:
     pr: "https://github.com/dhexen/test/pull/4"
     agent_session: a92cdad2-8be7-4eec-90aa-71dfb7822865
     agent_branch: agente/t-003-instalar-linux-20261207-1135
+    agent_stop: true
     subtasks:
       - title: "Decidir: identificar el mini PC y el acceso"
         status: hecho
