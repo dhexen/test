@@ -142,3 +142,13 @@ arranque, al apagar el servicio y en un hook final de `systemd-shutdown` (`/usr/
 además del permiso de despertar del dispositivo PCI (`power/wakeup`). Si aun así no despierta, mira en el
 mini PC `ethtool <tarjeta> | grep Wake-on` (debe ser `g`), `/run/minipc-wol-apagado.log` y en la BIOS
 «Wake on LAN / Power On by PCI-E», ErP/EuP desactivado y la tarjeta correcta (hay dos cableadas).
+
+### Hallazgos de la prueba real (07/12/2026)
+
+- Tu MAC `00:d8:61:7a:c5:ac` es la tarjeta **PCIe Intel I211 (`enp3s0`, driver `igb`, `03:00.0`, puerto RP06)**,
+  la del cable. La otra cableada (`enp0s31f6`, Intel I219 `e1000e`, MAC `…:ab`) está en `GLAN` y no tiene cable.
+  En la BIOS MSI esas dos tarjetas tienen ajustes de despertar **distintos** (la onboard «Resume by LAN» /
+  la PCIe «Resume By PCI-E Device»): hay que activar el de la I211.
+- Con `Wake-on: g`, `power/wakeup=enabled` y el puerto PCIe en `/proc/acpi/wakeup` activado, el WoL **no despertó
+  desde apagado**; el RTC (`rtcwake`) **sí** (`probar-wol.sh`: «fue el RTC; el WoL NO funciona»).
+- Mientras el WoL no funcione, `DESPERTAR_CADA_MIN` en `/etc/minipc/minipc.conf` hace que se encienda solo cada N minutos.
