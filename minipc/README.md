@@ -158,3 +158,25 @@ mini PC `ethtool <tarjeta> | grep Wake-on` (debe ser `g`), `/run/minipc-wol-apag
 No suspendas el mini PC (S3) para probar: no volvió ni por RTC ni por WoL.
 `DESPERTAR_CADA_MIN=15` se queda como red de seguridad (se enciende cada 15 min a mirar el tablero aunque nadie
 mande un WoL); ponlo a 0 si algo va a enviarle el WoL (`despertar.py`) cuando haya tareas.
+
+## Pasar el agente al mini PC y observar un ciclo (lista de comprobación)
+
+Hacerlo desde una terminal normal del portátil, **no** desde una tarea del agente (se pararía a sí mismo).
+
+1. Comprobar el estado: `./cambiar-agente.sh estado` (el portátil debe estar `active / enabled` y el mini PC
+   `inactive / disabled`). Si el agente del portátil tiene una tarea en curso, espera a que acabe.
+2. Pasar el agente: `./cambiar-agente.sh minipc`. Debe terminar con «el agente está ahora en el mini PC».
+3. Verificar: `./cambiar-agente.sh estado` muestra el mini PC `active / enabled` y el portátil `inactive / disabled`.
+   En el mini PC, `journalctl --user -u tablero-agente -f` debe mostrar el ciclo del agente.
+4. Observar el apagado: con el tablero sin tareas pendientes, el mini PC debe apagarse solo tras
+   `COMPROBACIONES_INACTIVO` × 2 min (3 × 2 = ~6 min, con `MIN_ENCENDIDO_MIN=6` como mínimo de encendido).
+   Registro del apagado en el mini PC: `journalctl -u minipc-apagado-inactivo.service` (y `systemctl status
+   minipc-apagado-inactivo.timer`). Esto no está verificado todavía: comprueba el nombre exacto del unit al observar.
+5. Observar el encendido: el mini PC debe volver solo a los `DESPERTAR_CADA_MIN` minutos (RTC) o con WoL
+   (`./despertar.py`). Anotar cuál de los dos lo encendió (`/run/minipc-wol-apagado.log`).
+6. Para volver atrás: `./cambiar-agente.sh portatil` (con el mini PC encendido).
+
+Estado al preparar esta lista (07/12/2026, 17:32): mini PC encendido en 192.168.1.134 con 23 min de uptime,
+`minipc.conf` con `MODO=poweroff`, `MIN_ENCENDIDO_MIN=6`, `COMPROBACIONES_INACTIVO=3`, `DESPERTAR_CADA_MIN=15`;
+temporizador `minipc-apagado-inactivo.timer` activo; servicio `tablero-agente` en el mini PC `disabled` (aún sin
+activar, como se instaló).
