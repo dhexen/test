@@ -66,8 +66,20 @@ if [ -f "$CFG/secretos" ] && grep -q '^GH_TOKEN=' "$CFG/secretos"; then
   gh auth status 2>&1 | head -3 || true
 fi
 
+paso "Servicios de usuario sin sesión iniciada (linger)"
+loginctl enable-linger "$USER" 2>/dev/null || true
+echo "Linger: $(loginctl show-user "$USER" -p Linger --value 2>/dev/null)"
+
 paso "Comprobación del agente (sin activarlo)"
-set -a; . "$CFG/entorno"; [ -f "$CFG/secretos" ] && . "$CFG/secretos"; set +a
-"$PY" ~/tablero/agente/agente.py --comprobar || echo "AVISO: --comprobar ha indicado problemas (ver arriba)"
+# workdir: agente.py --comprobar lo necesita y solo lo crea al arrancar el servicio.
+mkdir -p "$(python3 -c 'import json,os,sys; print(os.path.expanduser(json.load(open(sys.argv[1])).get("workdir","~/tablero-agente")))' "$CFG/config.json")"
+# Copia temporal de la configuración sin ntfy_topic: que la comprobación no mande avisos al móvil.
+TMPC="$(mktemp -d)"; chmod 700 "$TMPC"
+python3 -c 'import json,sys; c=json.load(open(sys.argv[1])); c["ntfy_topic"]=""; json.dump(c,open(sys.argv[2],"w"))' "$CFG/config.json" "$TMPC/config.json"
+[ -f "$CFG/secretos" ] && install -m 600 "$CFG/secretos" "$TMPC/secretos"
+( set -a; . "$CFG/entorno"; set +a
+  TABLERO_AGENTE_CONFIG="$TMPC/config.json" "$PY" ~/tablero/agente/agente.py --comprobar ) \
+  || echo "AVISO: --comprobar ha indicado problemas (ver arriba)"
+rm -rf "$TMPC"
 echo
 echo "Servicio instalado SIN activar. Estado: $(systemctl --user is-enabled tablero-agente 2>/dev/null || true)"

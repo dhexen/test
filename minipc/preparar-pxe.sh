@@ -32,8 +32,11 @@ echo "== Descargas de Ubuntu $UBUNTU_VERSION"
   [ -s "$NB" ] || curl -fL -o "$NB" "$BASE/$NB" )
 
 echo "== Árbol TFTP (shim/grub firmados para UEFI y pxelinux para BIOS)"
-rm -rf "$TFTP" && mkdir -p "$TFTP"
-tar -xzf "$DESC/$NB" -C "$TFTP" --strip-components=2 ./amd64/
+# Se extrae aparte y se copia encima: $TFTP está montado en el contenedor y no se puede borrar.
+NBX="$(mktemp -d)"
+tar -xzf "$DESC/$NB" -C "$NBX" --strip-components=2 ./amd64/
+rsync -a --delete --exclude grub/grub.cfg --exclude pxelinux.cfg/default "$NBX/" "$TFTP/"
+rm -rf "$NBX"
 # Ubuntu no publica la suma del tarball netboot: se comprueba que kernel, initrd y shim son
 # idénticos a los de la ISO (que sí está verificada). grubx64.efi es el GRUB de red, firmado por
 # Canonical (con Secure Boot lo valida el propio shim).

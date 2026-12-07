@@ -89,3 +89,4 @@ autoinstall:
         ssh_authorized_keys: @SSH_KEYS_JSON@
     runcmd:
       - [systemctl, enable, --now, minipc-wol.service, minipc-apagado-inactivo.timer, minipc-orden-arranque.service]
+      - [loginctl, enable-linger, @USER@]

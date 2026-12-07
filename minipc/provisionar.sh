@@ -32,16 +32,17 @@ echo "== git y ajustes de Claude Code (sin tu sesión interactiva: el agente usa
 rsh 'mkdir -p ~/.claude/projects'
 for f in settings.json CLAUDE.md skills; do [ -e "$HOME/.claude/$f" ] && rsy "$HOME/.claude/$f" "$R:.claude/"; done
 # Memorias de Claude por proyecto (mismas rutas en los dos equipos: mismo usuario y carpetas).
-( cd ~/.claude/projects && for m in */memory; do [ -d "$m" ] && rsy --relative "$m" "$R:.claude/projects/"; done ) || true
+( cd ~/.claude/projects && for m in */memory; do [ -d "$m" ] && rsy --relative -- "./$m" "$R:.claude/projects/" </dev/null; done ) || true
 
 echo "== Carpetas locales enlazadas por algún repo (\"links\" de config.json)"
 python3 -c 'import json,sys,os; [print(os.path.expanduser(v)) for v in json.load(open(sys.argv[1])).get("links",{}).values()]' "$CFG/config.json" |
 while read -r src; do
   [ -d "$src" ] || continue
   rel="${src#$HOME/}"
-  rsh "mkdir -p \"\$HOME/$(dirname "$rel")\""
+  rsh "mkdir -p \"\$HOME/$(dirname "$rel")\"" </dev/null
   echo "  $src ($(du -sh "$src" | cut -f1))"
-  rsy --delete "$src/" "$R:$rel/" </dev/null
+  # Sin --delete: no borra lo que el agente haya creado allí.
+  rsy "$src/" "$R:$rel/" </dev/null
 done
 
 echo "== Instalación de herramientas en el mini PC"

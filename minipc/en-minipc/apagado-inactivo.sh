@@ -21,13 +21,19 @@ ocupado() { echo "Ocupado: $*"; echo 0 > "$ESTADO"; exit 0; }
 up=$(cut -d. -f1 /proc/uptime)
 [ "$up" -lt $((MIN_ENCENDIDO_MIN * 60)) ] && ocupado "encendido hace solo $((up / 60)) min"
 
-agente=$(pgrep -u "$USUARIO" -f 'tablero/agente/agente\.py' | head -1)
-[ -n "$agente" ] || ocupado "el agente del tablero no está en marcha"
+# PID principal del servicio de usuario (no un «agente.py --comprobar» lanzado a mano).
+agente=$(systemctl --machine="$USUARIO@.host" --user show -p MainPID --value tablero-agente 2>/dev/null)
+[ -n "$agente" ] && [ "$agente" != 0 ] || ocupado "el agente del tablero no está en marcha"
 
-# Hijos del agente (claude, git, gh…), directos o indirectos.
-hijos=$(pgrep -P "$agente" | head -1)
-[ -n "$hijos" ] && ocupado "el agente tiene procesos en marcha ($(ps -o comm= -p "$hijos"))"
+# Hijos del agente que sean trabajo de verdad (claude, gh, scripts…). Los «git fetch/pull» con los que
+# mira los repos cada minuto no cuentan: si no, nunca llegaría a contar varias comprobaciones seguidas.
+for h in $(pgrep -P "$agente"); do
+  c=$(ps -o comm= -p "$h" 2>/dev/null) || continue
+  case "$c" in git|git-remote-ht*|ssh) ;; *) ocupado "el agente tiene procesos en marcha ($c)" ;; esac
+done
+# Claude lanzado a mano (p. ej. dentro de tmux) o sesiones de tmux abiertas.
 pgrep -u "$USUARIO" -x claude >/dev/null && ocupado "Claude está en marcha"
+pgrep -u "$USUARIO" -x 'tmux: server' >/dev/null && ocupado "hay una sesión de tmux abierta"
 
 [ -n "$(who)" ] && ocupado "hay sesiones abiertas: $(who | awk '{print $1"@"$2}' | xargs)"
 ss -Htn state established '( sport = :22 )' | grep -q . && ocupado "hay conexiones SSH"

@@ -67,7 +67,7 @@ UNIT
     echo "Vigilante: $(systemctl --user is-active minipc-vigilante.service 2>/dev/null)"
     curl -fsS -o /dev/null -w "HTTP %{http_code} en http://$PXE_IP:$PXE_HTTP_PORT/autoinstall/user-data\n" \
       "http://$PXE_IP:$PXE_HTTP_PORT/autoinstall/user-data" || echo "HTTP no responde" ;;
-  armar)    echo armado > "$PXE_DIR/estado"; date +%s > "$PXE_DIR/armado-desde"; rm -f "$PXE_DIR/aviso-iso"
+  armar)    echo armado > "$PXE_DIR/estado"; date +%s > "$PXE_DIR/armado-desde"; rm -f "$PXE_DIR/aviso-iso" "$PXE_DIR/known_hosts"
             aplicar_estado ;;
   desarmar) echo instalado > "$PXE_DIR/estado"; aplicar_estado ;;
   aplicar-estado) aplicar_estado ;;

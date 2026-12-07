@@ -24,11 +24,12 @@ while true; do
   case "$estado" in
     armado)
       desde="$(cat "$PXE_DIR/armado-desde" 2>/dev/null || echo 0)"
-      if docker logs --since "$desde" minipc-pxe-http 2>&1 | grep -q 'GET /instalado'; then
+      logs="$(docker logs --since "$desde" minipc-pxe-http 2>&1)"
+      if grep -q 'GET /instalado' <<<"$logs"; then
         "$KIT/servidor-pxe.sh" desarmar >/dev/null
         log "El instalador ha terminado: PXE desarmado (el próximo arranque va al disco)"
         avisar "Ubuntu instalado en el mini PC. Reiniciando y configurando el agente…"
-      elif docker logs --since "$desde" minipc-pxe-http 2>&1 | grep -q 'GET /ubuntu.iso' && [ ! -e "$PXE_DIR/aviso-iso" ]; then
+      elif grep -q 'GET /ubuntu.iso' <<<"$logs" && [ ! -e "$PXE_DIR/aviso-iso" ]; then
         touch "$PXE_DIR/aviso-iso"; log "El mini PC ha arrancado por red y está descargando el instalador"
         avisar "El mini PC ha arrancado por red: instalando Ubuntu (borra su disco)."
       fi ;;
@@ -55,5 +56,6 @@ while true; do
       fi ;;
     *) log "Estado «$estado»: nada que vigilar"; systemctl --user disable minipc-vigilante.service 2>/dev/null; exit 0 ;;
   esac
-  sleep 20
+  # Armado: mirar a menudo, para desarmar antes de que el mini PC reinicie y vuelva a arrancar por red.
+  [ "$estado" = armado ] && sleep 3 || sleep 20
 done

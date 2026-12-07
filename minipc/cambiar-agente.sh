@@ -9,12 +9,14 @@ set -euo pipefail
 KIT="$(cd "$(dirname "$0")" && pwd)"
 . "$KIT/config.env"
 HOST="${MINIPC_HOST:-$("$KIT/buscar-minipc.sh")}"
-FORZAR=0; [ "${2:-}" = "--forzar" ] && FORZAR=1
+FORZAR=0; [[ " $* " == *" --forzar "* ]] && FORZAR=1
+ORDEN="$(printf "%s\n" "$@" | grep -vx -- --forzar | head -1)"
 SSHO=(-i "$MINIPC_SSH_KEY" -o BatchMode=yes -o ConnectTimeout=10 -o StrictHostKeyChecking=accept-new
       -o UserKnownHostsFile="$PXE_DIR/known_hosts")
 rsh() { [ -n "$HOST" ] || { echo "El mini PC no está encendido (prueba: $KIT/despertar.py)"; exit 1; }
         ssh "${SSHO[@]}" "$MINIPC_USER@$HOST" "$@"; }
-trabajando='pid=$(systemctl --user show -p MainPID --value tablero-agente); [ "${pid:-0}" != 0 ] && pgrep -P "$pid" >/dev/null'
+# ¿Trabajando? = el agente tiene hijos que no son sus «git fetch» periódicos (claude, gh…).
+trabajando='pid=$(systemctl --user show -p MainPID --value tablero-agente); [ "${pid:-0}" != 0 ] && ps -o comm= --ppid "$pid" | grep -qvE "^(git|git-remote-ht.*|ssh)$"'
 
 estado() {
   echo "Portátil: $(systemctl --user is-active tablero-agente) / $(systemctl --user is-enabled tablero-agente 2>/dev/null)"
@@ -25,7 +27,7 @@ estado() {
   fi
 }
 
-case "${1:-estado}" in
+case "${ORDEN:-estado}" in
   minipc)
     if bash -c "$trabajando" && [ $FORZAR = 0 ]; then
       echo "El agente del portátil está trabajando en una tarea. Espera a que acabe o usa --forzar."; exit 1
