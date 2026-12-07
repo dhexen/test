@@ -40,9 +40,9 @@ tasks:
     title: "instalar_linux"
     description: "hay un pc conectado a la red local  en el que quiero instalar ubuntu a poder ser porque quiero que pase a hacer lo mismo que estas haciendo tu en este pc. Puedes hacer las tareas necesarias y llevarlas a cabo paso a paso para dejar el pc listo con ubuntu instalado y todas las aplicaciones y funciones necesarias para poder hacer tu mismo trabajo?"
     why: "Quiero sustituir el portatil actual que hace de agente de claude por un mini pc que tiene lan wakeup y entonces solo se encenderia cuando tuviera algo que hacer y cuando no estuviera apagado."
-    status: revision
+    status: en_curso
     updated: 2026-12-07
-    agent: error
+    agent: cola
     agent_session: cfbc6b5b-eac0-4722-89a2-fd69ca8ac807
     agent_branch: agente/t-003-instalar-linux
     agent_model: opus
