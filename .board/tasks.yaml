@@ -194,4 +194,4 @@ tasks:
     description: "hace mucho tiempo que tengo micro cortes de red pero son aleatorios y son bastante raros, por ejemplo puedo desconectarme de algun servidor de juegos pero de discord no pero si me pasa estando en teams, dejo de escuchar a la gente y parece que ahi si pierdo toda la conexión.\n\nTengo dos pcs conectados a un switch que luego va con un cable al router directamente, todo es gigaethernet y me gustaria que me hicieras algun pequeño script que se pueda lanzar en el portatil linux (con esta Mac Address : 48:ba:4e:ef:5a:aa) y que monitoree la red durante un tiempo y haga un informe detallado para que luego lo revises y me digas que hay de mal y solucionarlo?"
     status: en_curso
     updated: 2026-12-07
-    agent: cola
+    agent: trabajando
