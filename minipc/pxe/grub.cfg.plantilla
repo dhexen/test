@@ -1,11 +1,7 @@
-# Arranque por red UEFI del mini PC: instala Ubuntu sin preguntar (BORRA EL DISCO).
-set timeout=5
-set default=0
-menuentry "Instalar Ubuntu @UBUNTU_VERSION@ (autoinstall, BORRA EL DISCO)" {
-    set gfxpayload=keep
-    linux   linux ip=dhcp iso-url=http://@PXE_IP@:@PXE_HTTP_PORT@/ubuntu.iso cloud-config-url=/dev/null autoinstall ds='nocloud;s=http://@PXE_IP@:@PXE_HTTP_PORT@/autoinstall/' ---
-    initrd  initrd
-}
-menuentry "Arrancar del disco" {
-    exit
-}
+# Arranque por red UEFI del mini PC: instala Ubuntu @UBUNTU_VERSION@ sin preguntar (BORRA EL DISCO).
+# Sin menú a propósito: con menú y temporizador, cualquier tecla (p. ej. la F11 con la que se elige
+# el arranque por red) cancela la cuenta atrás y GRUB se queda esperando indefinidamente.
+set gfxpayload=keep
+linux   linux ip=dhcp iso-url=http://@PXE_IP@:@PXE_HTTP_PORT@/ubuntu.iso cloud-config-url=/dev/null autoinstall ds='nocloud;s=http://@PXE_IP@:@PXE_HTTP_PORT@/autoinstall/' ---
+initrd  initrd
+boot
