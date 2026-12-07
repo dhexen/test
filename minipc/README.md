@@ -116,7 +116,7 @@ Configuración en `/etc/minipc/minipc.conf`:
 MODO=poweroff              # poweroff | suspend | nada
 MIN_ENCENDIDO_MIN=6
 COMPROBACIONES_INACTIVO=3  # x 2 min
-DESPERTAR_CADA_MIN=15      # 0 = solo WoL o el botón
+DESPERTAR_CADA_MIN=0       # 0 = solo WoL o el botón (lo manda despertar-si-hay-tareas.py)
 ```
 
 ## Problemas
@@ -156,8 +156,8 @@ mini PC `ethtool <tarjeta> | grep Wake-on` (debe ser `g`), `/run/minipc-wol-apag
 **Resuelto:** con «Resume By PCI-E Device» activado en la BIOS (la I211 es PCIe), `probar-wol.sh` da
 «WoL FUNCIONA: despertó a los 92 s» (el RTC de respaldo era a los 420 s). Sin ese ajuste solo despertaba el RTC.
 No suspendas el mini PC (S3) para probar: no volvió ni por RTC ni por WoL.
-`DESPERTAR_CADA_MIN=15` se queda como red de seguridad (se enciende cada 15 min a mirar el tablero aunque nadie
-mande un WoL); ponlo a 0 si algo va a enviarle el WoL (`despertar.py`) cuando haya tareas.
+`DESPERTAR_CADA_MIN` queda en **0**: el mini PC no se enciende solo por RTC. Lo despierta
+`despertar-si-hay-tareas.py` (WoL) cuando hay tareas en cola para el agente (ver más abajo).
 
 ## Pasar el agente al mini PC y observar un ciclo (lista de comprobación)
 
@@ -172,11 +172,12 @@ Hacerlo desde una terminal normal del portátil, **no** desde una tarea del agen
    `COMPROBACIONES_INACTIVO` × 2 min (3 × 2 = ~6 min, con `MIN_ENCENDIDO_MIN=6` como mínimo de encendido).
    Registro del apagado en el mini PC: `journalctl -u minipc-apagado-inactivo.service` (y `systemctl status
    minipc-apagado-inactivo.timer`). Esto no está verificado todavía: comprueba el nombre exacto del unit al observar.
-5. Observar el encendido: el mini PC debe volver solo a los `DESPERTAR_CADA_MIN` minutos (RTC) o con WoL
-   (`./despertar.py`). Anotar cuál de los dos lo encendió (`/run/minipc-wol-apagado.log`).
+5. Observar el encendido: con `DESPERTAR_CADA_MIN=0` no vuelve solo por RTC. Lo enciende
+   `despertar-si-hay-tareas.py` (WoL, cada 5 min desde el temporizador `minipc-despertar-tareas` del portátil) en
+   cuanto hay tareas `agent: cola` en `main`. Log: `~/.local/state/minipc/despertar-si-hay-tareas.log`.
 6. Para volver atrás: `./cambiar-agente.sh portatil` (con el mini PC encendido).
 
 Estado al preparar esta lista (07/12/2026, 17:32): mini PC encendido en 192.168.1.134 con 23 min de uptime,
-`minipc.conf` con `MODO=poweroff`, `MIN_ENCENDIDO_MIN=6`, `COMPROBACIONES_INACTIVO=3`, `DESPERTAR_CADA_MIN=15`;
+`minipc.conf` con `MODO=poweroff`, `MIN_ENCENDIDO_MIN=6`, `COMPROBACIONES_INACTIVO=3`, `DESPERTAR_CADA_MIN=0`;
 temporizador `minipc-apagado-inactivo.timer` activo; servicio `tablero-agente` en el mini PC `disabled` (aún sin
 activar, como se instaló).
