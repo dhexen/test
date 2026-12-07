@@ -1,0 +1,9 @@
+[Unit]
+Description=Comprobar cada 2 minutos si el mini PC puede apagarse
+
+[Timer]
+OnBootSec=2min
+OnUnitActiveSec=2min
+
+[Install]
+WantedBy=timers.target
