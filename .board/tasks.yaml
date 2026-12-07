@@ -129,7 +129,7 @@ tasks:
     status: en_curso
     related: T-003
     updated: 2026-12-07
-    agent: cola
+    agent: trabajando
     agent_model: haiku
     agent_session: ff8ddace-4fdd-475d-ae83-9dab5608df5e
     agent_branch: agente/t-003b-pasar-el-agente-al-mini-pc-y-comprobar-e
