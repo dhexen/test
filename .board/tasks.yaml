@@ -50,6 +50,7 @@ tasks:
     agent_cost: 0.075
     agent_tokens: 70589
     pr: "https://github.com/dhexen/test/pull/3"
+    agent_stop: true
     subtasks:
       - title: "Decidir: identificar el mini PC y el acceso"
         status: hecho
