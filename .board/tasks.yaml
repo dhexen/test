@@ -202,6 +202,6 @@ tasks:
       - title: "Generador del informe Markdown"
         status: hecho
       - title: "Probar con ejecución corta y datos sintéticos"
-        status: en_curso
+        status: hecho
       - title: "README de uso e interpretación"
-        status: pendiente
+        status: hecho
