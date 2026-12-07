@@ -130,3 +130,13 @@ tasks:
     related: T-003
     updated: 2026-12-07
     agent: trabajando
+    agent_model: haiku
+    subtasks:
+      - title: "Revisar y dejar lista la lista de comprobación del cambio de agente"
+        status: pendiente
+      - title: "Ejecutar cambiar-agente.sh minipc desde una terminal normal"
+        status: pendiente
+      - title: "Observar un ciclo completo: trabaja, se apaga a los ~6 min, vuelve a encender"
+        status: pendiente
+      - title: "Decidir: DESPERTAR_CADA_MIN=15 o 0 con WoL al haber tareas"
+        status: pendiente
