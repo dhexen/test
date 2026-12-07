@@ -42,7 +42,7 @@ tasks:
     why: "Quiero sustituir el portatil actual que hace de agente de claude por un mini pc que tiene lan wakeup y entonces solo se encenderia cuando tuviera algo que hacer y cuando no estuviera apagado."
     status: en_curso
     updated: 2026-12-07
-    agent: esperando
+    agent: cola
     agent_session: cfbc6b5b-eac0-4722-89a2-fd69ca8ac807
     agent_branch: agente/t-003-instalar-linux
     agent_model: opus
@@ -51,9 +51,11 @@ tasks:
     agent_tokens: 70589
     subtasks:
       - title: "Decidir: identificar el mini PC y el acceso"
-        status: pendiente
+        status: hecho
+        answer: "La mac address es 00:D8:61:7A:C5:AC"
       - title: "Decidir: método de instalación y borrado del disco"
-        status: pendiente
+        status: hecho
+        answer: "Borra todo e intenta instalar tu desde la red"
       - title: "Preparar instalación desatendida de Ubuntu"
         status: pendiente
       - title: "Instalar Ubuntu en el mini PC"
@@ -65,10 +67,12 @@ tasks:
       - title: "Configurar Wake-on-LAN y apagado automático"
         status: pendiente
       - title: "Decidir: ¿Cuál es el mini PC en la red (IP o MAC) y cómo accedo a él ahora mismo?"
-        status: pendiente
+        status: hecho
         notes: "Veo 192.168.1.140 y 192.168.1.130 pero no sé cuál es. No quiero tocar el equipo equivocado."
-        options: ["Es 192.168.1.140 y tiene SSH con mi clave", "Es 192.168.1.130 y tiene SSH con mi clave", "Tiene otro sistema sin SSH: iré yo con un USB", "Otra IP/MAC (la indico en la respuesta)"]
+        options: ["Es 192.168.1.140 y tiene SSH con mi clave","Es 192.168.1.130 y tiene SSH con mi clave","Tiene otro sistema sin SSH: iré yo con un USB","Otra IP/MAC (la indico en la respuesta)"]
+        answer: "Otra IP/MAC (la indico en la respuesta)"
       - title: "Decidir: ¿Cómo instalo Ubuntu y qué hago con lo que haya en su disco?"
-        status: pendiente
+        status: hecho
         notes: "Instalar Ubuntu borra el disco. Y sin acceso remoto o PXE hace falta un USB y alguien físicamente."
-        options: ["Borrar todo el disco; me preparas un USB autoinstall y lo pincho yo", "Borrar todo el disco; instálalo tú por SSH/red si es posible", "Conservar lo que hay y dejar Ubuntu junto a ello (dual boot)", "Solo prepara la guía y los scripts, que la instalación la hago yo"]
+        options: ["Borrar todo el disco; me preparas un USB autoinstall y lo pincho yo","Borrar todo el disco; instálalo tú por SSH/red si es posible","Conservar lo que hay y dejar Ubuntu junto a ello (dual boot)","Solo prepara la guía y los scripts, que la instalación la hago yo"]
+        answer: "Borrar todo el disco; instálalo tú por SSH/red si es posible"
