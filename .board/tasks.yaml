@@ -292,7 +292,7 @@ tasks:
     title: "Discos del NAS accesibles desde todos los PCs"
     description: "Compartir los dos discos del NAS (D-Link DNS-320L con Alt-F, 192.168.1.21) por la red para usarlos desde los PCs de casa: recursos Disco1 y Disco2 con usuario dhexen y contraseña, conectados como unidades de red en el PC Windows y con pasos para el ROG Ally y el otro PC."
     why: "Petición del 08/12: poder usar los discos duros del NAS desde todos los PCs de la red. Samba estaba en marcha pero sin carpetas compartidas, y su configuración (SMB1, sin firma, invitado) no vale para Windows 11."
-    status: en_curso
+    status: revision
     related: T-005
     updated: 2026-12-08
     subtasks:
