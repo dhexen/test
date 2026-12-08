@@ -212,8 +212,8 @@ tasks:
       - title: "Ampliado en T-005d: Analizar la semana del vigilante de red (15/12)"
         status: pendiente
       - title: "Reconectar el cable del portátil: nmcli connection up \"Conexión cableada 1\" (pide contraseña)"
-        status: pendiente
-        notes: "Desde las 13:02 del 08/12 el cable tiene IP pero no puerta de enlace (dos caídas del cable entre 12:47 y 13:01 y NetworkManager no rehízo las rutas). El vigilante ya lo detecta y avisa, pero mientras dure no mide internet por el cable. Al reconectar también coge los DNS nuevos."
+        status: hecho
+        notes: "Desde las 13:02 del 08/12 el cable tiene IP pero no puerta de enlace (dos caídas del cable entre 12:47 y 13:01 y NetworkManager no rehízo las rutas). El vigilante ya lo detecta y avisa, pero mientras dure no mide internet por el cable. Al reconectar también coge los DNS nuevos. Reconectado el 08/12 a las 14:49: ruta, DNS 1.1.1.1/8.8.8.8/8.8.4.4 y concesión de 3600 s comprobados."
   - id: T-006
     title: "Segunda prueba del agente en el mini PC"
     description: "Tarea de prueba del encendido por Wake-on-LAN: añadir al final de PRUEBA-MINIPC.md (si no existe, crearlo) una línea con la salida de hostname y la fecha, y abrir el pull request."
