@@ -236,3 +236,4 @@ tasks:
     model: haiku
     updated: 2026-12-08
     agent: trabajando
+    agent_model: haiku
