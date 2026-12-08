@@ -1,0 +1,77 @@
+# Impresora HP LaserJet MFP M140w en la red (T-007)
+
+**Problema:** el PC de sobremesa no tiene wifi ni la impresora enchufada por USB, así que no puede imprimir.
+
+## Lo primero: probablemente no haga falta el mini PC
+
+En casa, la wifi y los cables son **la misma red** (192.168.1.0/24): el router hace de puente entre las dos. Si
+la impresora se conecta **a la wifi de casa** (no en modo «Wi-Fi Direct», que es una red aparte que crea ella
+misma), cualquier PC con cable la ve como una impresora de red más, sin intermediarios.
+
+El 08/12/2026 la impresora **no aparecía en la red** desde el mini PC (ni por mDNS ni con los puertos 631/9100
+abiertos en 192.168.1.1-254). O estaba apagada, o está en Wi-Fi Direct, o no está unida a la wifi de casa.
+
+Cómo unirla a la wifi de casa (cualquiera de las tres):
+
+1. **WPS**: pulsa WPS en el router y, en menos de 2 minutos, mantén pulsado el botón de wifi de la impresora
+   hasta que su luz parpadee. Cuando la luz queda fija, está conectada.
+2. **App HP Smart** (móvil o un PC con wifi): «Añadir impresora» y sigue el asistente.
+3. **Página web de la impresora** (con un PC conectado por USB o por Wi-Fi Direct): Red → Inalámbrico → elegir
+   la red de casa y poner la contraseña.
+
+Para comprobarlo: mantén pulsado el botón de información (ⓘ) de la impresora y saldrá una hoja con su IP.
+Conviene reservar esa IP en el router (DHCP estático) para que no cambie.
+
+En el PC de sobremesa (Windows): Configuración → Bluetooth y dispositivos → Impresoras → **Agregar
+dispositivo**. Si no aparece sola: «La impresora que deseo no está en la lista» → «Agregar una impresora por su
+dirección TCP/IP» → la IP de la hoja. Windows 11 la instala sin driver (Mopria); si no, el driver de HP.
+
+**Ventajas:** no depende de que haya otro equipo encendido, se escanea igual que ahora, cero mantenimiento.
+
+## Plan B: por USB al mini PC
+
+Si la wifi de la impresora no va bien donde está (o se prefiere el cable), se puede enchufar por USB al mini PC
+y que este la publique en la red. Está preparado en [`instalar-en-minipc.sh`](instalar-en-minipc.sh):
+
+```bash
+# en el mini PC, con la impresora ya enchufada por USB
+cd ~/tablero-agente/repos/dhexen__test/impresora   # o donde esté el repo
+./instalar-en-minipc.sh comprobar    # sin sudo: ¿la ve por USB? ¿habla IPP-over-USB?
+sudo ./instalar-en-minipc.sh         # instala ipp-usb y la publica en la LAN
+```
+
+Cómo funciona: la M140w (como casi todas las HP recientes) habla **IPP por USB**. `ipp-usb` la expone en la red
+**tal cual**, como si fuera una impresora de red con AirPrint/Mopria, en `ipp://agente-minipc.local:60000/ipp/print`,
+y la anuncia por mDNS. Imprimir y escanear (eSCL) funcionan igual que si estuviera en red. No hace falta CUPS ni
+driver en Linux, que es lo bueno: Ubuntu **no trae driver** (hpcups) para este modelo, solo funciona «driverless».
+
+Lo que hay que comprobar al enchufarla: `comprobar` mira que la impresora ofrezca la interfaz IPP-over-USB
+(clase USB 7/1/4). Si no la ofreciera, habría que montar CUPS con el driver de Windows en el PC (cola «raw»),
+más frágil; en ese caso, mejor la wifi.
+
+En Windows: Agregar impresora → «Seleccionar una impresora compartida por nombre» →
+`http://agente-minipc.local:60000/ipp/print` (o con la IP del mini PC, 192.168.1.20).
+
+### La pega: el mini PC se apaga solo
+
+El mini PC está pensado para **apagarse cuando el agente no tiene trabajo** (`minipc-apagado-inactivo`) y
+encenderse por WoL. Con la impresora colgada de él, solo se podrá imprimir **con el mini PC encendido**. Opciones:
+
+| Opción | Cómo | Pega |
+|---|---|---|
+| Despertarlo antes de imprimir | `python despertar.py` (repo `tablero`, carpeta `despertador-nas`) desde el sobremesa, esperar ~1 min, imprimir | un paso más cada vez; se vuelve a apagar a los ~6-12 min |
+| Dejarlo siempre encendido | `sudo touch /etc/minipc/no-apagar` | consume todo el día (pocos W, pero se pierde el ahorro) |
+| Encendido en horario | timer que crea/borra `/run/minipc/no-apagar` (p. ej. 8-23 h) | hay que hacerlo; fuera de horario, despertarlo |
+
+### Plan C: el NAS (siempre encendido)
+
+El NAS (D-Link DNS-323 con Alt-F, 192.168.1.21) está siempre encendido y tiene USB. Alt-F puede compartir
+impresoras USB, pero es un equipo muy limitado y la M140w no tiene driver en Linux: habría que mandarle los
+trabajos «en crudo» desde el driver de Windows (p910nd / puerto 9100), sin escáner y sin garantía de que
+funcione. Solo si fallan las dos anteriores.
+
+## Recomendación
+
+1. **Unir la impresora a la wifi de casa** (WPS) y añadirla en el sobremesa por red. Es lo más simple y no depende
+   de nada más.
+2. Si eso no sirve, plan B con el mini PC, decidiendo cómo se gestiona el apagado automático.
