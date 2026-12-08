@@ -217,8 +217,8 @@ tasks:
       - title: "Aviso: actualizar la tarea y notificar"
         status: hecho
       - title: "Servicio systemd y duración de una semana"
-        status: en_curso
+        status: hecho
       - title: "Informe semanal y pruebas"
         status: hecho
       - title: "Quitar Teams/Discord y actualizar README"
-        status: pendiente
+        status: hecho
