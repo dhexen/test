@@ -29,6 +29,8 @@ Servicio que vigila la red 24/7 durante una semana desde el portátil Linux (tar
 | Otro DNS que no responde, errores de la tarjeta, pérdidas sueltas al router, cambio de IP | media |
 | Cambio de la MAC del router (conflicto de IP, otro router) | alta |
 | Picos de latencia, pérdidas sueltas a internet, un solo destino caído, avisos del kernel | baja |
+| Corte que sigue abierto tras 60 s (se avisa ya, y otra vez al acabar con su duración) | alta |
+| Portátil sin ruta a internet por el cable (el cable vuelve pero NetworkManager no rehace las rutas; trae el arreglo `nmcli connection up …`) | alta, mientras dure no cuenta internet |
 | Respuestas que llegan por la wifi (ARP flux, ver abajo), portátil suspendido o apagado | baja, no cuenta como corte |
 
 Los cortes se miden con pings cada 0,2 s, así que se ven microcortes de 1 s.

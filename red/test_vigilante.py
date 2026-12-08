@@ -103,6 +103,43 @@ class TestDetector(unittest.TestCase):
         self.assertEqual([i["tipo"] for i in s.incs], ["corte_internet"])
         self.assertIn("router respondiendo", s.incs[0]["detalle"])
 
+    def test_corte_largo_se_avisa_mientras_dura(self):
+        s = Simulacion()
+        s.correr(0, 5)
+        avisos = []
+        t = 5.0
+        while t < 80:
+            s.paso(round(t, 1), caidos=(GW, E1, E2))
+            avisos += s.d.avisos_en_curso(round(t, 1), cuando(t))
+            t += 0.2
+        self.assertEqual([i["tipo"] for i in avisos], ["corte_en_curso"])   # una sola vez
+        self.assertEqual(avisos[0]["gravedad"], "alta")
+        self.assertIn("router no responde", avisos[0]["detalle"])
+        s.correr(80, 85)
+        self.assertEqual([i["tipo"] for i in s.incs], ["corte_lan"])        # y al acabar, el corte con su duración
+
+    def test_sin_ruta_no_cuenta_como_corte_de_internet(self):
+        s = Simulacion()
+        s.correr(0, 5)
+        incs = s.d.ver_ruta(False, cuando(5), "Conexión cableada 1")
+        self.assertEqual([i["tipo"] for i in incs], ["sin_ruta"])
+        self.assertIn('nmcli connection up "Conexión cableada 1"', incs[0]["detalle"])
+        self.assertEqual(s.d.ver_ruta(False, cuando(6)), [])                  # no repite
+        s.correr(5, 60, caidos=(E1, E2))                                       # internet «caído» por el cable
+        self.assertEqual(s.incs, [])
+        s.correr(60, 61, caidos=(GW, E1, E2))                                  # el router sí se sigue vigilando
+        s.correr(61, 70, caidos=(GW, E1, E2))
+        s.correr(70, 72, caidos=(E1, E2))
+        self.assertEqual([i["tipo"] for i in s.incs], ["corte_lan"])
+        vuelta = s.d.ver_ruta(True, cuando(72))
+        self.assertEqual([i["tipo"] for i in vuelta], ["ruta_recuperada"])
+        self.assertEqual(s.d.ver_ruta(True, cuando(73)), [])
+
+    def test_ruta_desconocida_no_cambia_nada(self):
+        d = V.Detector([E1])
+        self.assertEqual(d.ver_ruta(None, cuando(0)), [])
+        self.assertFalse(d.sin_ruta)
+
     def test_un_destino_caido_es_baja(self):
         s = Simulacion()
         s.correr(0, 2)

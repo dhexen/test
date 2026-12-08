@@ -135,6 +135,21 @@ def gateway_de(iface):
         return None
 
 
+def ruta_por(iface, destino="8.8.8.8"):
+    """Si hay ruta a internet saliendo por esta tarjeta (None si no se puede saber)."""
+    r = run(["ip", "-4", "route", "get", destino, "oif", iface])
+    if r.returncode == 255:   # no se pudo ejecutar ip (run lo marca así)
+        return None
+    return r.returncode == 0
+
+
+def conexion_de(iface):
+    """Nombre de la conexión de NetworkManager de la tarjeta (para el arreglo), o None."""
+    r = run(["nmcli", "-t", "-g", "GENERAL.CONNECTION", "device", "show", iface])
+    nombre = (r.stdout or "").strip()
+    return nombre or None
+
+
 def mac_de(ip, iface):
     r = run(["ip", "-j", "neigh", "show", ip, "dev", iface])
     try:
@@ -310,6 +325,7 @@ class Detector:
         self.dns_estado = {}     # servidor -> "ok" | "mal"
         self.base_ext = collections.deque(maxlen=60)   # medianas por minuto de internet
         self.gracia_hasta = 0.0  # tras volver el cable o reanudar, unos segundos sin juzgar los pings
+        self.sin_ruta = False    # el portátil no tiene ruta a internet por el cable: sus pérdidas no son de la red
 
     # -- enlace físico
     GRACIA = 15.0
@@ -328,7 +344,7 @@ class Detector:
             return out
         cambios = (e["carrier_changes"] or 0) - (prev["carrier_changes"] or 0)
         if prev["carrier"] == 1 and e["carrier"] != 1:
-            self.corte["enlace"] = {"inicio": cuando, "t0": None}
+            self.corte["enlace"] = {"inicio": cuando, "t0": reloj}
         elif prev["carrier"] != 1 and e["carrier"] == 1:
             c = self.corte.pop("enlace", None)
             ini = c["inicio"] if c else cuando
@@ -365,7 +381,8 @@ class Detector:
             return out
         enlace_ok = not self.enlace or self.enlace["carrier"] == 1
         gw_caido = gw is not None and sin_resp.get(gw, 0) >= self.UMBRAL_CORTE
-        ext = [d for d in self.externos if d in sin_resp]
+        # sin ruta por el cable, los pings a internet no salen: no dicen nada de la red (ver ver_ruta)
+        ext = [] if self.sin_ruta else [d for d in self.externos if d in sin_resp]
         ext_caidos = [d for d in ext if sin_resp[d] >= self.UMBRAL_CORTE]
         todos_ext = bool(ext) and len(ext_caidos) == len(ext)
 
@@ -425,6 +442,44 @@ class Detector:
                 else:
                     cerrar(clave, "destino_caido", "baja", lambda c, dd, d=d:
                            f"{d} no respondió durante {duracion(dd)} mientras los demás destinos sí.")
+        return out
+
+    AVISO_EN_CURSO = 60.0   # un corte que dura más de esto se avisa ya, sin esperar a que acabe
+
+    def avisos_en_curso(self, reloj, cuando):
+        """Aviso (una vez) de los cortes que llevan más de AVISO_EN_CURSO segundos y siguen abiertos."""
+        que = {"lan": "el router no responde por el cable", "internet": "no hay salida a internet (el router sí responde)",
+               "enlace": "el cable está desconectado o sin enlace"}
+        out = []
+        for clave, c in self.corte.items():
+            if clave in que and not c.get("avisado") and c.get("t0") is not None and reloj - c["t0"] >= self.AVISO_EN_CURSO:
+                c["avisado"] = True
+                out.append(inc("corte_en_curso", "alta", c["inicio"],
+                               f"Corte en curso desde las {hora(c['inicio'])}: {que[clave]} "
+                               f"(lleva {duracion(reloj - c['t0'])}). Avisaré otra vez cuando acabe, con su duración."))
+        return out
+
+    def ver_ruta(self, tiene_ruta, cuando, conexion=None):
+        """tiene_ruta: si hay ruta a internet por el cable (None: no se sabe). Sin ruta, las pérdidas a internet por
+        el cable son del portátil, no de la red: se avisa con el arreglo y no se cuentan como cortes."""
+        out = []
+        if tiene_ruta is False and not self.sin_ruta:
+            self.sin_ruta = True
+            for clave in [k for k in self.corte if k == "internet" or k.startswith("destino:")]:
+                self.corte.pop(clave)
+            arreglo = (f'nmcli connection up "{conexion}"' if conexion else "nmcli connection up <conexión del cable>")
+            out.append(inc("sin_ruta", "alta", cuando,
+                           "El portátil se ha quedado sin ruta a internet por el cable (la tarjeta tiene IP y el router "
+                           "responde, pero no hay puerta de enlace). No es un fallo de la red: pasa cuando el cable se cae y "
+                           "vuelve y NetworkManager no rehace las rutas, sobre todo con concesiones DHCP infinitas como las "
+                           "de este router. Mientras dure, las pérdidas a internet por el cable no se cuentan. Arreglo, en "
+                           f"el portátil: {arreglo} (o desconectar y conectar el cable desde el menú de red).",
+                           clave="sin_ruta"))
+        elif tiene_ruta and self.sin_ruta:
+            self.sin_ruta = False
+            out.append(inc("ruta_recuperada", "baja", cuando,
+                           "El portátil vuelve a tener ruta a internet por el cable: se vuelve a medir internet.",
+                           quita="sin_ruta"))
         return out
 
     def cortes_en_curso(self, reloj):
@@ -545,6 +600,8 @@ NOMBRES = {
     "dns_recuperado": "DNS recuperado", "router_cambiado": "Cambio de MAC del router",
     "ip_cambiada": "Cambio de IP", "kernel": "Avisos del kernel", "suspendido": "Portátil suspendido (no es fallo)",
     "vigilante": "Avisos del propio vigilante", "arp_flux": "Respuestas por la wifi (no es corte)",
+    "corte_en_curso": "Cortes largos (aviso mientras duraban)", "sin_ruta": "Portátil sin ruta por el cable (no es la red)",
+    "ruta_recuperada": "Ruta por el cable recuperada",
 }
 
 
@@ -833,6 +890,7 @@ class Vigilante:
             delta_ecos = (ecos - ecos_prev) if (ecos is not None and ecos_prev is not None and ecos >= ecos_prev) else 0
             ecos_prev = ecos
             nuevas += self.det.ver_pings(self.gw, sin_resp, cuando, reloj, delta_ecos)
+            nuevas += self.det.avisos_en_curso(reloj, cuando)
             with self.lock:   # lo que resultó ser ARP flux no cuenta como tiempo sin red
                 for i in nuevas:
                     if i["tipo"] == "arp_flux":
@@ -854,6 +912,15 @@ class Vigilante:
             if reloj >= prox_30:
                 prox_30 = reloj + 30
                 self.registrar(self.det.ver_contadores(contadores(self.iface), cuando))
+                tiene_ruta = ruta_por(self.iface)
+                if tiene_ruta is False and not self.det.sin_ruta:
+                    self.registrar(self.det.ver_ruta(False, cuando, conexion_de(self.iface)))
+                elif tiene_ruta:
+                    if self.det.sin_ruta:
+                        for p in self.pings.values():   # que las pérdidas de cuando no había ruta no abran un corte
+                            p.reiniciar_reloj()
+                    self.registrar(self.det.ver_ruta(True, cuando))
+                    self.olvidar("sin_ruta")
                 gw = self.args.router or gateway_de(self.iface) or self.gw
                 if gw and gw != self.gw:   # tras reiniciar, el DHCP puede no haber dado ruta todavía
                     log(f"Router: {self.gw} → {gw}")
