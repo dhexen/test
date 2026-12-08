@@ -234,7 +234,7 @@ tasks:
     description: "Tengo una impresora (laserjet mfp m140w) que funciona por wifi y usb pero si un pc de sobremesa no tiene wifi y no esta conectada directamente al usb no puede imprimir. Habría alguna manera de poner disponible en la red esta impresora usando el minipc por ejemplo, conectandola ahi por usb? Aun no esta conectada al minipc pero podría hacerlo."
     status: en_curso
     updated: 2026-12-08
-    agent: esperando
+    agent: cola
     agent_session: c645533b-e7bd-4cf7-9162-35074ee8bcc5
     agent_branch: agente/t-007-impresora
     agent_model: opus
@@ -246,12 +246,13 @@ tasks:
       - title: "Decidir: ¿Cómo quieres conectar la impresora al sobremesa?"
         status: hecho
         notes: "Si la impresora se conecta a la wifi de casa, el sobremesa con cable ya puede imprimir sin el mini PC. Si se cuelga del mini PC, solo se puede imprimir con él encendido y hay que cambiar cómo se apaga solo."
-        options: ["Wifi de casa (pruebo WPS y no se toca el mini PC)", "USB al mini PC, despertándolo antes de imprimir", "USB al mini PC, siempre encendido (/etc/minipc/no-apagar)", "USB al mini PC, encendido en horario fijo (timer)"]
+        options: ["Wifi de casa (pruebo WPS y no se toca el mini PC)","USB al mini PC, despertándolo antes de imprimir","USB al mini PC, siempre encendido (/etc/minipc/no-apagar)","USB al mini PC, encendido en horario fijo (timer)"]
         answer: "Wifi de casa (pruebo WPS y no se toca el mini PC)"
       - title: "Decidir: Con la cuenta 1234 el router no deja reservar la IP. ¿Cómo quieres que no cambie la IP de la impresora?"
-        status: pendiente
+        status: hecho
         notes: "La cuenta 1234 solo es de usuario: el router acepta la reserva pero no la guarda. Para fijar la IP hay que tocar la impresora o tener la contraseña de administrador del router."
-        options: ["Pon tú la IP fija 192.168.1.50 en la propia impresora", "Déjala como está (la añado en Windows desde la lista de dispositivos encontrados)", "Te paso la contraseña de administrador del router"]
+        options: ["Pon tú la IP fija 192.168.1.50 en la propia impresora","Déjala como está (la añado en Windows desde la lista de dispositivos encontrados)","Te paso la contraseña de administrador del router"]
+        answer: "El router no puede reservar la ip por ser wlan? El router tiene print server, se puede usar?"
   - id: T-005b
     title: "Quitar el DNS 192.168.1.145 del DHCP del router"
     description: "El router reparte por DHCP como DNS principal 192.168.1.145, que no existe en la red. Hay que quitarlo en la configuración DHCP/LAN del router y dejar 212.230.135.2 y 8.8.8.8, o encender el equipo que daba DNS en .145."
