@@ -199,7 +199,7 @@ tasks:
     agent_tokens: 60062979
     pr: "https://github.com/dhexen/test/pull/9"
     agent_model: opus
-    agent: cola
+    agent: trabajando
     subtasks:
       - title: "Ampliado en T-005b: Quitar el DNS 192.168.1.145 del DHCP del router"
         status: hecho
