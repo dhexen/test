@@ -23,6 +23,8 @@ Lo aprendido en tareas anteriores de este repo (lo apunta el agente del tablero 
 - En el mini PC (MSI Cubi B1591) la tarjeta con cable es la Intel I211 PCIe (`enp3s0`, MAC …:ac) y para que el WoL despierte desde apagado hay que activar «Resume By PCI-E Device» en la BIOS (el «Resume by LAN» es de la I219 onboard); `minipc/probar-wol.sh` lo comprueba con un RTC de respaldo.
 - No suspender el mini PC (S3) para pruebas: con `rtcwake -m no` + `systemctl suspend` no volvió ni por RTC ni por WoL y hubo que pulsar el botón.
 - En el mini PC `ping -D -O` (iputils 20250605) imprime las pérdidas con marca de tiempo (`no answer yet`), lo que permite monitorizar pérdidas sin lanzar un ping por segundo.
+- No uses `pkill -f <patrón>` desde la shell del agente: el patrón también coincide con la propia línea de comandos y mata la sesión (exit 144).
+- Para validar `tasks.yaml` sin PyYAML sirve `ruby -ryaml` con `YAML.safe_load(File.read(f), permitted_classes: [Date])`; sin `permitted_classes` falla por las fechas.
 <!-- notas del agente: fin -->
 
 <!-- modelos: inicio (lo mantiene el agente del tablero) -->
