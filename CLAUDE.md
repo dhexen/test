@@ -30,6 +30,7 @@ Lo aprendido en tareas anteriores de este repo (lo apunta el agente del tablero 
 - El vigilante de red de T-005 corre en el portátil como servicio de usuario `vigilante-red` hasta el 15/12 y reescribe el campo `notes` de T-005 en main por su cuenta (clon propio en ~/.local/share/vigilante-red/repo).
 - La wifi del portátil está apagada desde el 08/12: el alias `ssh portatil` del mini PC apunta ahora a la IP del cable (192.168.1.138) con `HostKeyAlias 192.168.1.137`; si vuelve a fallar, mira `ip neigh | grep 48:ba:4e` en el mini PC.
 - Antes de borrar líneas de `incidencias.jsonl` en el portátil, para el servicio (`systemctl --user stop vigilante-red`); desde 21a90ea el vigilante recoloca solo los contadores de publicación al arrancar.
+- El mini PC (enp3s0, 192.168.1.20) tiene DNS fijos 192.168.1.1 y 8.8.8.8, no los que reparte el DHCP del router; para ver los DNS del DHCP mira el portátil con `nmcli -f DHCP4 dev show enp0s31f6`.
 <!-- notas del agente: fin -->
 
 <!-- modelos: inicio (lo mantiene el agente del tablero) -->
