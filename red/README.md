@@ -35,6 +35,8 @@ Los cortes se miden con pings cada 0,2 s, así que se ven microcortes de 1 s.
 
 **Avisos.** Agrupa las incidencias del último minuto. Las altas se avisan enseguida, las medias como mucho cada
 10 min y las bajas cada hora. Además hay un parte diario a las 21:00 y un informe final al acabar la semana.
+Lo permanente (cable a 100 Mb/s, DNS muerto) se avisa una vez y no en cada reinicio. Si se arregla y vuelve a
+fallar, se avisa otra vez. Si falla el push o ntfy, reintenta solo lo que falló, con esperas crecientes.
 
 ## Instalar, ver el estado y quitarlo
 
