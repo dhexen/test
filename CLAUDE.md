@@ -25,6 +25,9 @@ Lo aprendido en tareas anteriores de este repo (lo apunta el agente del tablero 
 - En el mini PC `ping -D -O` (iputils 20250605) imprime las pérdidas con marca de tiempo (`no answer yet`), lo que permite monitorizar pérdidas sin lanzar un ping por segundo.
 - No uses `pkill -f <patrón>` desde la shell del agente: el patrón también coincide con la propia línea de comandos y mata la sesión (exit 144).
 - Para validar `tasks.yaml` sin PyYAML sirve `ruby -ryaml` con `YAML.safe_load(File.read(f), permitted_classes: [Date])`; sin `permitted_classes` falla por las fechas.
+- En el portátil (ssh portatil) el cable enp0s31f6 no tiene ruta /24 (noprefixroute) y la wifi está en la misma red, así que el tráfico a 192.168.1.x sale por la wifi. No ates sockets a la IP del cable (.138): el router apunta esa IP a la MAC de la wifi durante ~40 s (ARP flux). Usa SO_BINDTODEVICE, q
+- En esta red 1.1.1.1 lo contesta el propio router (salto 1, 0,6 ms): no sirve como destino de internet; usa 8.8.8.8 o 9.9.9.9.
+- El vigilante de red de T-005 corre en el portátil como servicio de usuario `vigilante-red` hasta el 15/12 y reescribe el campo `notes` de T-005 en main por su cuenta (clon propio en ~/.local/share/vigilante-red/repo).
 <!-- notas del agente: fin -->
 
 <!-- modelos: inicio (lo mantiene el agente del tablero) -->
