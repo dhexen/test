@@ -101,9 +101,15 @@ Si la wifi no llega bien donde está la impresora, volver al plan B.
 
 - Router: **GRG-4280us** (ONT de fibra, web Realtek/Boa en http://192.168.1.1). DHCP con rango
   **192.168.1.128-253**; lo que esté por debajo de .128 no lo reparte el router.
-- La reserva se hace en LAN → DHCP → «MAC-Based Assignment» (`/admin/macIptbl.asp`). Con la cuenta de usuario
-  (1234) esa opción no sale en el menú; la página se puede abrir, pero **el router acepta el formulario y no
-  guarda nada** (la tabla sigue vacía). Hace falta la cuenta de administrador, que suele tener solo el operador.
+- La reserva se hace en LAN → LAN Interface Settings → botón «MAC-Based Assignment» (`/admin/macIptbl.asp`),
+  que sí aparece con la cuenta 1234. Pero **el router acepta el formulario y no guarda nada**: responde como si
+  todo fuera bien (301 a la misma página) y la tabla sigue vacía.
+- Comprobado de tres formas, siempre con 1234/1234: con un cliente propio en Python, con un **navegador real**
+  (Chromium headless con Playwright, en Docker: envía exactamente el mismo formulario) y con una MAC inventada
+  (`02-00-00-00-00-01` → .250) para descartar que sea cosa de la impresora. En ningún caso se guarda, y la
+  impresora sigue renovando su IP con una concesión normal (no fija). Si la suma de comprobación del formulario
+  está mal, el router responde 400, así que el envío llega bien: lo que falta es permiso para guardar.
+- Conclusión: con esta cuenta no se puede. Hace falta la de administrador, que suele tener solo el operador.
 - Alternativas:
   - **IP fija en la propia impresora**, fuera del rango del router (p. ej. 192.168.1.50; máscara 255.255.255.0,
     puerta de enlace y DNS 192.168.1.1), desde su web (http://192.168.1.131 → Red → IPv4). Si la IP queda mal,
