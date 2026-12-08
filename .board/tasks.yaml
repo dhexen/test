@@ -282,3 +282,20 @@ tasks:
     status: pendiente
     related: T-005
     updated: 2026-12-08
+  - id: T-008
+    title: "Discos del NAS accesibles desde todos los PCs"
+    description: "Compartir los dos discos del NAS (D-Link DNS-320L con Alt-F, 192.168.1.21) por la red para usarlos desde los PCs de casa: recursos Disco1 y Disco2 con usuario dhexen y contraseña, conectados como unidades de red en el PC Windows y con pasos para el ROG Ally y el otro PC."
+    why: "Petición del 08/12: poder usar los discos duros del NAS desde todos los PCs de la red. Samba estaba en marcha pero sin carpetas compartidas, y su configuración (SMB1, sin firma, invitado) no vale para Windows 11."
+    status: en_curso
+    related: T-005
+    updated: 2026-12-08
+    subtasks:
+      - title: "Decidir: qué compartir y cómo se entra"
+        status: hecho
+        notes: "Elegido: los dos discos enteros (sin credenciales-casa, tablero-despertar ni carpetas del sistema), usuario dhexen con contraseña nueva, lectura y escritura."
+      - title: "Configurar Samba en el NAS (SMB2, firma, recursos, usuario) y guardarlo en la flash"
+        status: pendiente
+      - title: "Conectar las unidades en el PC Windows"
+        status: pendiente
+      - title: "Pasos para el ROG Ally y el otro PC"
+        status: pendiente
