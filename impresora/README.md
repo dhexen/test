@@ -2,6 +2,9 @@
 
 **Problema:** el PC de sobremesa no tiene wifi ni la impresora enchufada por USB, así que no puede imprimir.
 
+> **Decidido (08/12/2026): unir la impresora a la wifi de casa** y no tocar el mini PC. Los planes B y C se
+> quedan aquí solo por si la wifi no funcionara.
+
 ## Lo primero: probablemente no haga falta el mini PC
 
 En casa, la wifi y los cables son **la misma red** (192.168.1.0/24): el router hace de puente entre las dos. Si
@@ -19,7 +22,13 @@ Cómo unirla a la wifi de casa (cualquiera de las tres):
 3. **Página web de la impresora** (con un PC conectado por USB o por Wi-Fi Direct): Red → Inalámbrico → elegir
    la red de casa y poner la contraseña.
 
-Para comprobarlo: mantén pulsado el botón de información (ⓘ) de la impresora y saldrá una hoja con su IP.
+Para comprobarlo: mantén pulsado el botón de información (ⓘ) de la impresora y saldrá una hoja con su IP. O,
+desde cualquier PC de la red (también el sobremesa con Windows):
+
+```bash
+python buscar-impresora.py      # busca equipos con IPP (631) o 9100 abiertos y dice su IP
+```
+
 Conviene reservar esa IP en el router (DHCP estático) para que no cambie.
 
 En el PC de sobremesa (Windows): Configuración → Bluetooth y dispositivos → Impresoras → **Agregar
@@ -28,7 +37,7 @@ dirección TCP/IP» → la IP de la hoja. Windows 11 la instala sin driver (Mopr
 
 **Ventajas:** no depende de que haya otro equipo encendido, se escanea igual que ahora, cero mantenimiento.
 
-## Plan B: por USB al mini PC
+## Plan B: por USB al mini PC (descartado; solo si falla la wifi)
 
 Si la wifi de la impresora no va bien donde está (o se prefiere el cable), se puede enchufar por USB al mini PC
 y que este la publique en la red. Está preparado en [`instalar-en-minipc.sh`](instalar-en-minipc.sh):
@@ -70,8 +79,10 @@ impresoras USB, pero es un equipo muy limitado y la M140w no tiene driver en Lin
 trabajos «en crudo» desde el driver de Windows (p910nd / puerto 9100), sin escáner y sin garantía de que
 funcione. Solo si fallan las dos anteriores.
 
-## Recomendación
+## Pasos que quedan (los tuyos)
 
-1. **Unir la impresora a la wifi de casa** (WPS) y añadirla en el sobremesa por red. Es lo más simple y no depende
-   de nada más.
-2. Si eso no sirve, plan B con el mini PC, decidiendo cómo se gestiona el apagado automático.
+1. WPS en el router + botón de wifi de la impresora (o HP Smart).
+2. `python buscar-impresora.py` (o la hoja del botón ⓘ) para ver su IP; reservarla en el router.
+3. En el sobremesa: Agregar impresora → por esa IP. Imprimir una página de prueba.
+
+Si la wifi no llega bien donde está la impresora, volver al plan B.
