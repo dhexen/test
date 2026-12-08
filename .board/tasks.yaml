@@ -298,7 +298,7 @@ tasks:
     status: en_curso
     related: T-005
     updated: 2026-12-08
-    agent: cola
+    agent: trabajando
     subtasks:
       - title: "Decidir: qué compartir y cómo se entra"
         status: hecho
