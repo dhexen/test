@@ -213,12 +213,12 @@ tasks:
       - title: "README de uso e interpretación"
         status: hecho
       - title: "Vigilante 24/7 con detección de incidencias"
-        status: en_curso
+        status: hecho
       - title: "Aviso: actualizar la tarea y notificar"
-        status: pendiente
+        status: hecho
       - title: "Servicio systemd y duración de una semana"
-        status: pendiente
+        status: en_curso
       - title: "Informe semanal y pruebas"
-        status: pendiente
+        status: hecho
       - title: "Quitar Teams/Discord y actualizar README"
         status: pendiente
