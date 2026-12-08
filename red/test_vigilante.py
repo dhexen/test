@@ -327,6 +327,25 @@ class TestContadores(unittest.TestCase):
         self.assertEqual(v.estado["publicadas"], 2)   # si cuadra, no se toca
 
 
+class TestDiagnostico(unittest.TestCase):
+    def test_lo_resuelto_no_se_recomienda_otra_vez(self):
+        lento = V.inc("enlace_lento", "alta", cuando(0), "100 Mb/s", clave="velocidad:100")
+        dns = V.inc("dns_caido", "alta", cuando(1), "DNS .145", clave="dns:192.168.1.145")
+        rec = V.inc("dns_recuperado", "baja", cuando(9), "ya no", quita="dns:192.168.1.145")
+        corte = V.inc("corte_lan", "alta", cuando(5), "x (internet también caído).", fin=cuando(40), duracion_s=35)
+        d = V.diagnostico([lento, dns, rec, corte], dict(ENLACE_OK))
+        texto = "\n".join(d)
+        self.assertNotIn("va a 100 Mb/s", texto)
+        self.assertNotIn("DNS que reparte el router no responde", texto)
+        self.assertIn("Ya resuelto", texto)
+        self.assertIn(V.hora(cuando(5)), texto)        # hora del último corte
+        d = V.diagnostico([lento, dns, corte], dict(ENLACE_OK, speed=100))
+        texto = "\n".join(d)
+        self.assertIn("va a 100 Mb/s", texto)
+        self.assertIn("DNS que reparte el router no responde", texto)
+        self.assertNotIn("Ya resuelto", texto)
+
+
 class TestCondiciones(unittest.TestCase):
     """Lo permanente (cable a 100 Mb/s, DNS muerto) se avisa una vez, no en cada reinicio del portátil."""
 

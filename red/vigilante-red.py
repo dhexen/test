@@ -897,13 +897,15 @@ class Vigilante:
                 continue
             ref = self.estado.get(cuando) or self.estado.get("ultima_publicacion")
             k = n
-            if ref:
+            try:
                 ref = dt.datetime.fromisoformat(ref)
                 k = 0
                 for pos, i in enumerate(self.incidencias):
                     m = self._momento(i)
                     if m is not None and m <= ref:
                         k = pos + 1
+            except (TypeError, ValueError):   # sin fecha o rota: se da todo por publicado antes que repetir
+                k = n
             log(f"«{clave}» ({self.estado[clave]}) pasaba del total de incidencias ({n}): lo dejo en {k}")
             self.estado[clave] = k
 
@@ -1031,7 +1033,7 @@ class Vigilante:
                     log(f"Router: {self.gw} → {gw}")
                     if self.gw in self.pings:
                         self.pings.pop(self.gw).detener()
-                    self.det.corte.pop("lan", None)
+                    self.registrar(self.det._soltar_lan())   # un corte ya terminado no se pierde
                     self.gw = gw
                     self.pings[gw] = Ping(gw, self.iface, self.args.intervalo)
                     self.hilo(f"ping {gw}", self.pings[gw].bucle)
@@ -1148,7 +1150,7 @@ class Vigilante:
         if cortes:
             por_hora = collections.Counter(dt.datetime.fromisoformat(i["inicio"]).hour for i in cortes)
             out.append("Horas con más cortes: " + ", ".join(f"{h:02d}h ({n})" for h, n in por_hora.most_common(3)))
-        diag = diagnostico(reales, e)
+        diag = diagnostico(incs, e)   # todas: necesita los «DNS recuperado»
         if diag:
             out += ["", "Lo que apuntan los datos:"] + [f"• {d}" for d in diag]
         ult = [i for i in incs if i["tipo"] != "dns_recuperado"][-12:]
@@ -1312,26 +1314,52 @@ class Vigilante:
 
 def diagnostico(incs, enlace):
     c = collections.Counter(i["tipo"] for i in incs)
-    out = []
-    if c["enlace_lento"] or (enlace and enlace.get("carrier") == 1 and (enlace.get("speed") or 1000) < 1000):
+    out, resuelto = [], []
+
+    def ultimo(tipo):
+        ts = [i["inicio"] for i in incs if i["tipo"] == tipo]
+        return f" (el último, {hora(max(ts))})" if ts else ""
+
+    lento_ahora = bool(enlace and enlace.get("carrier") == 1 and 0 < (enlace.get("speed") or 1000) < 1000)
+    # DNS: cuenta solo si su última noticia es que falla (no si se recuperó o el router dejó de repartirlo)
+    dns = {}
+    for i in incs:
+        if i["tipo"] == "dns_caido":   # las antiguas no guardan la clave: la IP va en el texto
+            m = re.search(r"DNS (\S+) no responde", i["detalle"])
+            dns[i.get("clave") or ("dns:" + m.group(1) if m else "dns:?")] = True
+        elif i["tipo"] == "dns_recuperado" and i.get("quita"):
+            for k in dns:
+                if k == i["quita"]:
+                    dns[k] = False
+    dns_mal = [k for k, v in dns.items() if v]
+    va_a_1000 = bool(enlace and enlace.get("carrier") == 1 and (enlace.get("speed") or 0) >= 1000)
+    if c["enlace_lento"] and va_a_1000:
+        resuelto.append("el enlace a menos de 1 Gb/s (ahora va a 1000 Mb/s)")
+    if dns and not dns_mal:
+        resuelto.append("el DNS que no respondía")
+    if lento_ahora:
         out.append("El cable del portátil va a 100 Mb/s en una red gigabit: cambia el cable (que sea Cat5e/Cat6 de 8 hilos) "
                    "y prueba otro puerto del switch. Mira también a qué velocidad van los otros PCs y el cable switch-router "
                    "(luces del switch, o en Windows: Estado de Ethernet → Velocidad): un tramo a 100 Mb/s o con errores "
                    "da cortes raros.")
     if c["enlace_caido"] or c["enlace_renegociado"]:
-        out.append("El enlace físico se cae o renegocia: cable, conector o puerto del switch. Prueba cambiando cable y puerto.")
+        out.append("El enlace físico se cae o renegocia" + ultimo("enlace_caido" if c["enlace_caido"] else "enlace_renegociado")
+                   + ": cable, conector o puerto del switch. Prueba cambiando cable y puerto. Si coincide con cuando tocaste "
+                   "el cable, no cuenta.")
     if c["errores_tarjeta"]:
         out.append("Hay errores en la tarjeta (CRC/alineación): típico de cable dañado o interferencias.")
-    if c["dns_caido"]:
+    if dns_mal:
         out.append("Un DNS que reparte el router no responde: quítalo de la configuración DHCP del router (o pon un DNS que funcione, "
                    "p. ej. 9.9.9.9 u 8.8.8.8; el 1.1.1.1 lo intercepta el router). Con un DNS principal muerto cada nombre nuevo tarda segundos o falla, y las apps que "
                    "reconectan (juegos, Teams) pueden dar error mientras otras con conexión abierta (Discord) siguen.")
     if c["corte_lan"]:
         con_int = sum(1 for i in incs if i["tipo"] == "corte_lan" and "internet también" in i["detalle"])
-        out.append(f"{c['corte_lan']} cortes hasta el router con el cable conectado ({con_int} con internet también caído): "
+        out.append(f"{c['corte_lan']} cortes hasta el router con el cable conectado ({con_int} con internet también caído)"
+                   f"{ultimo('corte_lan')}: "
                    "fallo del switch o del router en la parte LAN. Prueba conectar el PC directo al router para descartar el switch.")
     if c["corte_internet"]:
-        out.append(f"{c['corte_internet']} cortes de internet con el router respondiendo: router/ONT u operador. "
+        out.append(f"{c['corte_internet']} cortes de internet con el router respondiendo{ultimo('corte_internet')}: "
+                   "router/ONT u operador. "
                    "Mira el registro del router a esas horas y, si se repite, díselo al operador con las horas.")
     if c["router_cambiado"]:
         out.append("Ha cambiado la MAC del router: hay otro equipo con la IP del router (conflicto de IP o un segundo router).")
@@ -1343,6 +1371,8 @@ def diagnostico(incs, enlace):
                    "apagar la wifi mientras esté con cable.")
     if c["latencia_internet"] or c["perdidas_internet"]:
         out.append("Picos de latencia o pérdidas hacia internet con la LAN bien: saturación de la línea (bufferbloat) u operador.")
+    if resuelto:
+        out.append("Ya resuelto: " + " y ".join(resuelto) + ".")
     return out
 
 
