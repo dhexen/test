@@ -332,6 +332,7 @@ class Detector:
         self.base_ext = collections.deque(maxlen=60)   # medianas por minuto de internet
         self.gracia_hasta = 0.0  # tras volver el cable o reanudar, unos segundos sin juzgar los pings
         self.sin_ruta = False    # el portátil no tiene ruta a internet por el cable: sus pérdidas no son de la red
+        self.lan_volvio = -1e9   # reloj en que el router volvió a responder tras su último corte
 
     # -- enlace físico
     GRACIA = 15.0
@@ -354,7 +355,7 @@ class Detector:
         elif prev["carrier"] != 1 and e["carrier"] == 1:
             c = self.corte.pop("enlace", None)
             ini = c["inicio"] if c else cuando
-            self.corte.pop("lan", None)   # lo perdido mientras no había cable es la caída del cable, no del router
+            out += self._soltar_lan()   # lo perdido mientras no había cable es la caída del cable, no del router
             self.corte.pop("internet", None)
             if reloj is not None:
                 self.gracia_hasta = reloj + self.GRACIA   # DHCP/ARP tardan un poco: ya contamos la caída del cable
@@ -362,7 +363,7 @@ class Detector:
                            f"El enlace físico del cable se cayó y volvió a {e['speed']} Mb/s {e['duplex'] or ''}.",
                            fin=cuando))
         elif cambios >= 2 and e["carrier"] == 1:
-            self.corte.pop("lan", None)
+            out += self._soltar_lan()
             self.corte.pop("internet", None)
             if reloj is not None:
                 self.gracia_hasta = reloj + self.GRACIA
@@ -377,12 +378,57 @@ class Detector:
             out.append(inc("enlace_renegociado", "alta", cuando, f"El dúplex cambió de {prev['duplex']} a {e['duplex']}."))
         return out
 
+    FUSION = 3.0   # s: si el router vuelve a callar antes de esto, es el mismo corte (respuestas sueltas en medio)
+
+    def _texto_lan(self, c, d):
+        if not c.get("cerrando") and c.get("cable"):
+            return f"El router dejó de responder {duracion(d)}; coincidió con una caída del cable."
+        sueltas = c.get("sueltas", 0)
+        return (f"El router no respondió durante {duracion(d)} con el cable conectado"
+                + (f", con {sueltas} respuesta{'s' if sueltas > 1 else ''} suelta{'s' if sueltas > 1 else ''} en medio"
+                   if sueltas else "")
+                + (" (internet también caído)." if c["detalle"].get("internet_tambien")
+                   else " (internet sí respondía: raro, mira el switch)."))
+
+    def _cerrar(self, clave, tipo, grav, texto, reloj, cuando, n_caidos=1):
+        """Cierra un corte y devuelve su incidencia (o ninguna). Si el corte estaba «cerrándose», acaba cuando se
+        cerró, no ahora."""
+        c = self.corte.pop(clave, None)
+        if not c:
+            return []
+        if c.get("cerrando"):
+            reloj, cuando = c["cerrando"]
+        d = reloj - c["t0"]
+        if d < self.UMBRAL_CORTE:
+            return []
+        # Si las respuestas siguieron llegando (a la otra tarjeta), no era un corte: el router mandaba
+        # lo del cable a la MAC de la wifi (ARP flux). Solo se puede ver mientras dura, con el contador global.
+        if tipo != "destino_caido" and c.get("ecos", 0) >= 0.5 * n_caidos * self.pps * d and d >= 2:
+            return [inc("arp_flux", "baja", c["inicio"],
+                        f"Durante {duracion(d)} los pings por el cable no volvieron por el cable, pero las respuestas "
+                        "sí llegaron al portátil por la otra tarjeta (wifi): el router asoció la IP del cable a la MAC "
+                        "de la wifi. Es un efecto de tener el portátil con cable y wifi en la misma red, no un corte.",
+                        fin=cuando, duracion_s=round(d, 1))]
+        g = "alta" if (grav == "media" and d >= 10) else grav
+        return [inc(tipo, g, c["inicio"], texto(c, d), fin=cuando, duracion_s=round(d, 1))]
+
+    def _soltar_lan(self):
+        """El cable se cayó o parpadeó: un corte del router en curso se lo come la caída del cable, pero uno que ya
+        había terminado (router de vuelta, esperando por si volvía a callar) se da por bueno."""
+        c = self.corte.get("lan")
+        if c and c.get("cerrando"):
+            r, w = c["cerrando"]
+            return self._cerrar("lan", "corte_lan", "media", self._texto_lan, r, w, n_caidos=1 + len(self.externos))
+        self.corte.pop("lan", None)
+        return []
+
     # -- pings: sin_resp = {destino: segundos sin respuesta}; gw es el router
     def ver_pings(self, gw, sin_resp, cuando, reloj, ecos=0):
         """ecos: respuestas de ping llegadas al portátil (por cualquier tarjeta) desde la última llamada."""
         out = []
         for c in self.corte.values():
-            c["ecos"] = c.get("ecos", 0) + (ecos or 0)
+            if not c.get("cerrando"):   # con el router de vuelta, los ecos son los suyos
+                c["ecos"] = c.get("ecos", 0) + (ecos or 0)
         if reloj < self.gracia_hasta:
             return out
         enlace_ok = not self.enlace or self.enlace["carrier"] == 1
@@ -398,42 +444,48 @@ class Detector:
                 self.corte[clave] = {"inicio": ini, "t0": reloj - segs, "detalle": detalle}
 
         def cerrar(clave, tipo, grav, texto, n_caidos=1):
-            c = self.corte.pop(clave, None)
-            if c:
-                d = reloj - c["t0"]
-                # Si las respuestas siguieron llegando (a la otra tarjeta), no era un corte: el router mandaba
-                # lo del cable a la MAC de la wifi (ARP flux). Solo se puede ver mientras dura, con el contador global.
-                if tipo != "destino_caido" and c.get("ecos", 0) >= 0.5 * n_caidos * self.pps * d and d >= 2:
-                    out.append(inc("arp_flux", "baja", c["inicio"],
-                                   f"Durante {duracion(d)} los pings por el cable no volvieron por el cable, pero las respuestas "
-                                   "sí llegaron al portátil por la otra tarjeta (wifi): el router asoció la IP del cable a la MAC "
-                                   "de la wifi. Es un efecto de tener el portátil con cable y wifi en la misma red, no un corte.",
-                                   fin=cuando, duracion_s=round(d, 1)))
-                    return
-                g = "alta" if (grav == "media" and d >= 10) else grav
-                out.append(inc(tipo, g, c["inicio"], texto(c, d), fin=cuando, duracion_s=round(d, 1)))
+            out.extend(self._cerrar(clave, tipo, grav, texto, reloj, cuando, n_caidos))
 
-        # corte hacia el router (LAN: cable, switch o puertos LAN del router)
+        # corte hacia el router (LAN: cable, switch o puertos LAN del router). Cuando el router vuelve, el corte
+        # queda «cerrándose» FUSION segundos: si vuelve a callar, es el mismo corte con respuestas sueltas en medio.
+        lan = self.corte.get("lan")
+        n_lan = 1 + len(ext)
         if gw_caido and enlace_ok:
+            if lan and lan.get("cerrando"):
+                del lan["cerrando"]
+                lan["sueltas"] = lan.get("sueltas", 0) + 1
             abrir("lan", sin_resp[gw], {"internet_tambien": todos_ext})
-        elif "lan" in self.corte and (not gw_caido or not enlace_ok):
-            if todos_ext:
-                self.corte["lan"]["detalle"]["internet_tambien"] = True
-            cerrar("lan", "corte_lan", "media", lambda c, d:
-                   f"El router no respondió durante {duracion(d)} con el cable conectado"
-                   + (" (internet también caído)." if c["detalle"].get("internet_tambien") else " (internet sí respondía: raro, mira el switch).")
-                   if enlace_ok else f"El router dejó de responder {duracion(d)}; coincidió con una caída del cable.",
-                   n_caidos=1 + len(ext))
-        if "lan" in self.corte and todos_ext:
-            self.corte["lan"]["detalle"]["internet_tambien"] = True
+        elif lan and not enlace_ok:
+            lan["cable"] = True
+            cerrar("lan", "corte_lan", "media", self._texto_lan, n_caidos=n_lan)
+        elif lan and not gw_caido:
+            if todos_ext and not lan.get("cerrando"):
+                lan["detalle"]["internet_tambien"] = True
+            if not lan.get("cerrando"):
+                lan["cerrando"] = (reloj, cuando)
+                self.lan_volvio = reloj
+            elif reloj - lan["cerrando"][0] >= self.FUSION:
+                cerrar("lan", "corte_lan", "media", self._texto_lan, n_caidos=n_lan)
+        lan = self.corte.get("lan")
+        if lan and todos_ext and not lan.get("cerrando"):
+            lan["detalle"]["internet_tambien"] = True
 
-        # corte de internet con el router respondiendo (router/ONT/operador)
+        # corte de internet con el router respondiendo (router/ONT/operador). Si el router acaba de volver, solo
+        # cuenta desde que volvió, y si internet vuelve en menos de FUSION s es la cola del corte del router.
         if todos_ext and not gw_caido and enlace_ok:
-            abrir("internet", min(sin_resp[d] for d in ext), {})
+            segs = min(sin_resp[d] for d in ext)
+            tras_lan = reloj - self.lan_volvio < self.FUSION + segs
+            if tras_lan:
+                segs = min(segs, max(0.0, reloj - self.lan_volvio))
+            abrir("internet", segs, {"tras_lan": tras_lan})
         elif "internet" in self.corte and not todos_ext:
-            cerrar("internet", "corte_internet", "media", lambda c, d:
-                   f"Sin salida a internet durante {duracion(d)} con el router respondiendo (router, fibra u operador).",
-                   n_caidos=len(ext))
+            c = self.corte["internet"]
+            if c["detalle"].get("tras_lan") and reloj - c["t0"] < self.FUSION:
+                self.corte.pop("internet")
+            else:
+                cerrar("internet", "corte_internet", "media", lambda c, d:
+                       f"Sin salida a internet durante {duracion(d)} con el router respondiendo (router, fibra u operador).",
+                       n_caidos=len(ext))
         elif "internet" in self.corte and gw_caido:
             self.corte.pop("internet")   # pasa a ser un corte de LAN
 
@@ -458,7 +510,8 @@ class Detector:
                "enlace": "el cable está desconectado o sin enlace"}
         out = []
         for clave, c in self.corte.items():
-            if clave in que and not c.get("avisado") and c.get("t0") is not None and reloj - c["t0"] >= self.AVISO_EN_CURSO:
+            if (clave in que and not c.get("avisado") and not c.get("cerrando") and c.get("t0") is not None
+                    and reloj - c["t0"] >= self.AVISO_EN_CURSO):
                 c["avisado"] = True
                 out.append(inc("corte_en_curso", "alta", c["inicio"],
                                f"Corte en curso desde las {hora(c['inicio'])}: {que[clave]} "
@@ -489,7 +542,7 @@ class Detector:
         return out
 
     def cortes_en_curso(self, reloj):
-        return {k: reloj - v["t0"] for k, v in self.corte.items() if v.get("t0") is not None}
+        return {k: reloj - v["t0"] for k, v in self.corte.items() if v.get("t0") is not None and not v.get("cerrando")}
 
     # -- estadística por minuto: {destino: {"ok", "perdidos", "rtts"}}
     def ver_minuto(self, gw, datos, cuando, en_corte):
@@ -778,6 +831,7 @@ class Vigilante:
         self.parar = threading.Event()
         self.estado = self._cargar_estado()
         self.incidencias = self._cargar_incidencias()
+        self._ajustar_contadores()
         self.iface = iface_por_mac(args.mac)
         if not self.iface:
             raise SystemExit(f"No encuentro ninguna interfaz con la MAC {args.mac}")
@@ -826,6 +880,33 @@ class Vigilante:
             pass
         return out
 
+    @staticmethod
+    def _momento(i):
+        """Cuándo se registró una incidencia (las antiguas no lo guardan: su fin o, si no, su inicio)."""
+        try:
+            return dt.datetime.fromisoformat(i.get("registrada") or i.get("fin") or i["inicio"])
+        except (KeyError, TypeError, ValueError):
+            return None
+
+    def _ajustar_contadores(self):
+        """«publicadas» y «avisadas» son posiciones en incidencias.jsonl. Si el fichero se ha recortado a mano, pueden
+        pasar del total y entonces no se publicaría nada nuevo: se recalculan con la hora de la última publicación."""
+        n = len(self.incidencias)
+        for clave, cuando in (("publicadas", "ultima_publicacion"), ("avisadas", "ultimo_aviso")):
+            if self.estado.get(clave, 0) <= n:
+                continue
+            ref = self.estado.get(cuando) or self.estado.get("ultima_publicacion")
+            k = n
+            if ref:
+                ref = dt.datetime.fromisoformat(ref)
+                k = 0
+                for pos, i in enumerate(self.incidencias):
+                    m = self._momento(i)
+                    if m is not None and m <= ref:
+                        k = pos + 1
+            log(f"«{clave}» ({self.estado[clave]}) pasaba del total de incidencias ({n}): lo dejo en {k}")
+            self.estado[clave] = k
+
     def registrar(self, lista):
         for i in lista:
             with self.lock:
@@ -837,7 +918,8 @@ class Vigilante:
                         log(f"(sigue igual, ya avisado) {i['detalle']}")
                         continue
                     conds.append(i["clave"])
-                i["n"] = len(self.incidencias) + 1
+                i["n"] = max([len(self.incidencias)] + [x.get("n", 0) for x in self.incidencias]) + 1
+                i["registrada"] = iso(ahora())
                 self.incidencias.append(i)
                 with self.f_inc.open("a") as f:
                     f.write(json.dumps(i, ensure_ascii=False) + "\n")
@@ -1110,6 +1192,7 @@ class Vigilante:
             if avisado:
                 with self.lock:
                     self.estado["avisadas"] = hasta
+                    self.estado["ultimo_aviso"] = iso(ahora())
             self._guardar_estado()
             return ok, avisado
 

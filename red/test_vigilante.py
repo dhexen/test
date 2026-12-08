@@ -78,14 +78,14 @@ class TestDetector(unittest.TestCase):
         s = Simulacion()
         s.correr(0, 5, ecos=3)
         s.correr(5, 30, caidos=(GW, E1, E2), ecos=3)   # 15 respuestas/s siguen llegando, pero no al socket del cable
-        s.correr(30, 33, ecos=3)
+        s.correr(30, 34, ecos=3)
         self.assertEqual([i["tipo"] for i in s.incs], ["arp_flux"], s.incs)
 
     def test_corte_real_con_alguna_respuesta_ajena_sigue_siendo_corte(self):
         s = Simulacion()
         s.correr(0, 5, ecos=3)
         s.correr(5, 15, caidos=(GW, E1, E2), ecos=0.4)  # 2 ecos/s de otro programa: muy por debajo de 15/s
-        s.correr(15, 18, ecos=3)
+        s.correr(15, 19, ecos=3)
         self.assertEqual([i["tipo"] for i in s.incs], ["corte_lan"])
 
     def test_microcorte_por_debajo_del_umbral_no_cuenta(self):
@@ -129,11 +129,11 @@ class TestDetector(unittest.TestCase):
         self.assertEqual(s.incs, [])
         s.correr(60, 61, caidos=(GW, E1, E2))                                  # el router sí se sigue vigilando
         s.correr(61, 70, caidos=(GW, E1, E2))
-        s.correr(70, 72, caidos=(E1, E2))
+        s.correr(70, 74, caidos=(E1, E2))
         self.assertEqual([i["tipo"] for i in s.incs], ["corte_lan"])
-        vuelta = s.d.ver_ruta(True, cuando(72))
+        vuelta = s.d.ver_ruta(True, cuando(74))
         self.assertEqual([i["tipo"] for i in vuelta], ["ruta_recuperada"])
-        self.assertEqual(s.d.ver_ruta(True, cuando(73)), [])
+        self.assertEqual(s.d.ver_ruta(True, cuando(75)), [])
 
     def test_sin_ruta_los_dns_de_internet_no_se_dan_por_caidos(self):
         d = V.Detector([E1])
@@ -249,6 +249,82 @@ class TestDetector(unittest.TestCase):
         d.ver_identidad(GW, "1c:64:99:c5:87:8e", "192.168.1.138/24", cuando(0))
         incs = d.ver_identidad(GW, "aa:bb:cc:dd:ee:ff", "192.168.1.150/24", cuando(30))
         self.assertEqual({i["tipo"] for i in incs}, {"router_cambiado", "ip_cambiada"})
+
+
+class TestFusion(unittest.TestCase):
+    """Lo visto el 08/12 a las 16:06: el router calla ~33 s con un par de respuestas sueltas en medio, e internet
+    vuelve un poco después que el router. Debe salir un solo corte del router, no tres más un corte de internet."""
+
+    def test_respuestas_sueltas_no_parten_el_corte(self):
+        s = Simulacion()
+        s.correr(0, 5)
+        s.correr(5, 13, caidos=(GW, E1, E2))
+        s.correr(13, 13.4, caidos=(E1, E2))        # el router contesta 2 pings sueltos
+        s.correr(13.4, 22, caidos=(GW, E1, E2))
+        s.correr(22, 22.6, caidos=(E1, E2))
+        s.correr(22.6, 38, caidos=(GW, E1, E2))
+        s.correr(38, 40, caidos=(E1, E2))          # internet tarda 2 s más que el router en volver
+        s.correr(40, 50)
+        self.assertEqual([i["tipo"] for i in s.incs], ["corte_lan"], s.incs)
+        c = s.incs[0]
+        self.assertEqual(c["gravedad"], "alta")
+        self.assertAlmostEqual(c["duracion_s"], 33.0, delta=1.0)
+        self.assertIn("2 respuestas sueltas", c["detalle"])
+        self.assertIn("internet también", c["detalle"])
+        self.assertEqual(c["fin"], V.iso(cuando(38)))
+
+    def test_dos_cortes_separados_siguen_siendo_dos(self):
+        s = Simulacion()
+        s.correr(0, 5)
+        s.correr(5, 8, caidos=(GW, E1, E2))
+        s.correr(8, 14)                            # 6 s bien: más que FUSION
+        s.correr(14, 17, caidos=(GW, E1, E2))
+        s.correr(17, 25)
+        cortes = [i for i in s.incs if i["tipo"] == "corte_lan"]
+        self.assertEqual(len(cortes), 2, s.incs)
+        self.assertNotIn("sueltas", cortes[0]["detalle"])
+
+    def test_internet_que_sigue_caido_tras_volver_el_router_cuenta_desde_entonces(self):
+        s = Simulacion()
+        s.correr(0, 5)
+        s.correr(5, 10, caidos=(GW, E1, E2))
+        s.correr(10, 20, caidos=(E1, E2))          # 10 s más sin internet con el router bien
+        s.correr(20, 25)
+        tipos = [i["tipo"] for i in s.incs]
+        self.assertEqual(tipos, ["corte_lan", "corte_internet"], s.incs)
+        self.assertAlmostEqual(s.incs[1]["duracion_s"], 10.0, delta=0.5)
+
+    def test_caida_del_cable_justo_tras_volver_el_router(self):
+        s = Simulacion()
+        s.correr(0, 5)
+        s.correr(5, 10, caidos=(GW, E1, E2))
+        s.correr(10, 11)                           # el router vuelve; el corte queda cerrándose
+        s.correr(11, 11.4, caidos=(GW, E1, E2), enlace=dict(ENLACE_OK, carrier=0, carrier_changes=3))
+        s.correr(11.4, 12, enlace=dict(ENLACE_OK, carrier_changes=4))
+        tipos = [i["tipo"] for i in s.incs]
+        self.assertIn("corte_lan", tipos, s.incs)
+        self.assertIn("enlace_caido", tipos)
+        lan = s.incs[tipos.index("corte_lan")]
+        self.assertAlmostEqual(lan["duracion_s"], 5.0, delta=0.5)
+        self.assertNotIn("caída del cable", lan["detalle"])
+
+
+class TestContadores(unittest.TestCase):
+    """Si se recorta incidencias.jsonl a mano, «publicadas» no puede quedarse por encima del total (08/12: estaba
+    en 33 con 19 líneas y el vigilante dejó de avisar)."""
+
+    def test_recorte_a_mano_no_deja_de_publicar(self):
+        import threading
+        v = V.Vigilante.__new__(V.Vigilante)
+        v.lock = threading.Lock()
+        v.incidencias = [V.inc("corte_lan", "alta", cuando(k * 60), "x", fin=cuando(k * 60 + 5)) for k in range(5)]
+        v.estado = {"publicadas": 33, "avisadas": 33, "ultima_publicacion": V.iso(cuando(130))}
+        v._ajustar_contadores()
+        self.assertEqual(v.estado["publicadas"], 3)   # las de 0, 60 y 120 s ya se publicaron; 180 y 240 no
+        self.assertEqual(v.estado["avisadas"], 3)
+        v.estado = {"publicadas": 2, "avisadas": 2}
+        v._ajustar_contadores()
+        self.assertEqual(v.estado["publicadas"], 2)   # si cuadra, no se toca
 
 
 class TestCondiciones(unittest.TestCase):
