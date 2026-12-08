@@ -4,6 +4,16 @@ Dos herramientas para el portátil Linux (MAC `48:ba:4e:ef:5a:aa`). Solo Python 
 
 ## 1. Vigilante 24/7 (una semana) — `vigilante-red.py`
 
+### Instalación rápida en el portátil (tras fusionar el PR a `main`)
+
+```bash
+sudo apt install -y git ethtool mtr-tiny                     # una vez
+git clone https://github.com/dhexen/test.git ~/vigilante-red-repo && cd ~/vigilante-red-repo   # clon EXCLUSIVO del vigilante
+git push --dry-run origin HEAD                               # debe funcionar sin pedir contraseña (SSH sin passphrase o token)
+sudo ./red/instalar-vigilante-red.sh --repo "$PWD"           # añade --ntfy TEMA-LARGO-Y-SECRETO para avisos al móvil
+systemctl status vigilante-red
+```
+
 Corre como servicio, detecta incidencias en tiempo real y **actualiza la tarea del tablero** cuando pasa algo.
 
 ```bash
