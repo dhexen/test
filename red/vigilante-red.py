@@ -11,6 +11,7 @@ Solo usa la biblioteca estándar de Python, `ping`, `ip`, `git` y, si están, `e
 import argparse
 import collections
 import datetime as dt
+import ipaddress
 import json
 import os
 import random
@@ -127,20 +128,25 @@ def ip_de(iface):
     return None
 
 
-def gateway_de(iface):
-    r = run(["ip", "-j", "-4", "route", "show", "default", "dev", iface])
+def gateway_de(iface=None):
+    """Puerta de enlace de la ruta por defecto de la tarjeta (sin tarjeta: la de cualquier ruta por defecto)."""
+    r = run(["ip", "-j", "-4", "route", "show", "default"] + (["dev", iface] if iface else []))
     try:
         return json.loads(r.stdout)[0]["gateway"]
     except (ValueError, IndexError, KeyError):
         return None
 
 
-def ruta_por(iface, destino="8.8.8.8"):
-    """Si hay ruta a internet saliendo por esta tarjeta (None si no se puede saber)."""
-    r = run(["ip", "-4", "route", "get", destino, "oif", iface])
-    if r.returncode == 255:   # no se pudo ejecutar ip (run lo marca así)
+def ruta_por(iface):
+    """Si la tarjeta tiene ruta por defecto (salida a internet), None si no se puede saber. Ojo: «ip route get
+    ... oif» no sirve, da éxito aunque no haya puerta de enlace."""
+    r = run(["ip", "-j", "-4", "route", "show", "default", "dev", iface])
+    if r.returncode != 0:
         return None
-    return r.returncode == 0
+    try:
+        return bool(json.loads(r.stdout or "[]"))
+    except ValueError:
+        return None
 
 
 def conexion_de(iface):
@@ -548,7 +554,8 @@ class Detector:
         out = []
         for s, ms in resultados.items():
             if ms is None:
-                if en_corte:
+                if en_corte or (self.sin_ruta and not es_local(s)):   # sin ruta por el cable no llega a internet
+                    self.dns_mal[s] = 0
                     continue
                 self.dns_mal[s] = self.dns_mal.get(s, 0) + 1
                 if self.dns_mal[s] >= 3 and self.dns_estado.get(s) != "mal":
@@ -571,6 +578,13 @@ class Detector:
 RE_KERNEL = re.compile(r"(NIC Link is|Hardware Unit Hang|NETDEV WATCHDOG|transmit queue .* timed out|Reset adapter|"
                        r"PCIe Bus Error|AER:|link becomes ready|carrier lost|Detected Tx Unit Hang)", re.I)
 RE_KERNEL_GRAVE = re.compile(r"(Hang|WATCHDOG|timed out|Reset adapter|PCIe Bus Error|AER:)", re.I)
+
+
+def es_local(ip):
+    try:
+        return ipaddress.ip_address(ip).is_private
+    except ValueError:
+        return False
 
 
 def inc(tipo, gravedad, inicio, detalle, fin=None, duracion_s=None, clave=None, quita=None):
@@ -767,7 +781,8 @@ class Vigilante:
         self.iface = iface_por_mac(args.mac)
         if not self.iface:
             raise SystemExit(f"No encuentro ninguna interfaz con la MAC {args.mac}")
-        self.gw = args.router or gateway_de(self.iface)
+        # sin ruta por el cable, el router es el de la otra ruta por defecto (la wifi va al mismo router)
+        self.gw = args.router or gateway_de(self.iface) or gateway_de()
         self.externos = args.ping
         self.det = Detector(self.externos, 1 / args.intervalo)
         destinos = ([self.gw] if self.gw else []) + self.externos
@@ -915,13 +930,17 @@ class Vigilante:
                 tiene_ruta = ruta_por(self.iface)
                 if tiene_ruta is False and not self.det.sin_ruta:
                     self.registrar(self.det.ver_ruta(False, cuando, conexion_de(self.iface)))
+                    for c in list(self.estado.get("condiciones", [])):   # los DNS de internet: no se sabe
+                        if c.startswith("dns:") and not es_local(c[4:]):
+                            self.olvidar(c)
+                            self.det.dns_estado.pop(c[4:], None)
                 elif tiene_ruta:
                     if self.det.sin_ruta:
                         for p in self.pings.values():   # que las pérdidas de cuando no había ruta no abran un corte
                             p.reiniciar_reloj()
                     self.registrar(self.det.ver_ruta(True, cuando))
                     self.olvidar("sin_ruta")
-                gw = self.args.router or gateway_de(self.iface) or self.gw
+                gw = self.args.router or gateway_de(self.iface) or self.gw or gateway_de()
                 if gw and gw != self.gw:   # tras reiniciar, el DHCP puede no haber dado ruta todavía
                     log(f"Router: {self.gw} → {gw}")
                     if self.gw in self.pings:

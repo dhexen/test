@@ -135,10 +135,29 @@ class TestDetector(unittest.TestCase):
         self.assertEqual([i["tipo"] for i in vuelta], ["ruta_recuperada"])
         self.assertEqual(s.d.ver_ruta(True, cuando(73)), [])
 
+    def test_sin_ruta_los_dns_de_internet_no_se_dan_por_caidos(self):
+        d = V.Detector([E1])
+        d.ver_ruta(False, cuando(0))
+        res = {"192.168.1.145": None, "8.8.8.8": None}
+        incs = []
+        for k in range(4):
+            incs += d.ver_dns(res, ["192.168.1.145", "8.8.8.8"], cuando(k), False)
+        self.assertEqual([i["clave"] for i in incs], ["dns:192.168.1.145"])
+
     def test_ruta_desconocida_no_cambia_nada(self):
         d = V.Detector([E1])
         self.assertEqual(d.ver_ruta(None, cuando(0)), [])
         self.assertFalse(d.sin_ruta)
+
+    def test_ruta_por_mira_la_ruta_por_defecto(self):
+        orig = V.run
+        try:
+            for salida, rc, esperado in [("[]", 0, False), ('[{"dst":"default","gateway":"192.168.1.1"}]', 0, True),
+                                         ("", 255, None)]:
+                V.run = lambda cmd, salida=salida, rc=rc: subprocess.CompletedProcess(cmd, rc, salida, "")
+                self.assertIs(V.ruta_por("enp0s31f6"), esperado)
+        finally:
+            V.run = orig
 
     def test_un_destino_caido_es_baja(self):
         s = Simulacion()
