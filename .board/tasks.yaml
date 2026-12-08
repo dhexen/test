@@ -254,3 +254,10 @@ tasks:
     status: pendiente
     related: T-005
     updated: 2026-12-08
+  - id: T-005e
+    title: "Probar el portátil conectado directo al router"
+    description: "Conectar el portátil por cable directamente a un puerto LAN del router (sin el switch) unas horas, con el vigilante en marcha, y comparar los cortes hacia el router con los de las 16:06 y 16:15 del 08/12."
+    why: "Tras arreglar el puerto del switch siguen habiendo cortes en los que el router e internet dejan de responder a la vez con el cable conectado (33 s a las 16:06 y 3,7 s a las 16:15 del 08/12): hay que separar si el fallo es del switch o del router. Sale de una petición hecha en T-005."
+    status: pendiente
+    related: T-005
+    updated: 2026-12-08
