@@ -247,9 +247,10 @@ tasks:
     title: "Cambiar el cable del portátil (va a 100 Mb/s)"
     description: "La tarjeta cableada del portátil (enp0s31f6) negocia a 100 Mb/s en una red gigabit. Hay que probar otro cable Cat5e/Cat6 de 8 hilos y otro puerto del switch, y comprobar también la velocidad del otro PC y del cable switch-router."
     why: "Lo detectó el vigilante de T-005; un tramo a 100 Mb/s o con un cable dañado puede dar cortes raros. Sale de una petición hecha en T-005."
-    status: pendiente
+    status: en_curso
     related: T-005
     updated: 2026-12-08
+    agent: cola
   - id: T-005d
     title: "Analizar la semana del vigilante de red (15/12)"
     description: "Cuando acabe la semana (15/12 09:52), revisar ~/.local/state/vigilante-red/informe-final.md y minutos.jsonl del portátil, sacar conclusiones sobre los micro cortes y, si ya no hace falta, desinstalar el servicio (red/instalar-en-portatil.sh --desinstalar) y borrar el token de ~/.config/vigilante-red/config.json."
