@@ -222,3 +222,5 @@ tasks:
         status: hecho
       - title: "Quitar Teams/Discord y actualizar README"
         status: hecho
+      - title: "Instalar el vigilante en el portátil"
+        status: hecho
