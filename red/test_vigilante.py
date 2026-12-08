@@ -136,6 +136,12 @@ class TestDetector(unittest.TestCase):
             self.tick(det, t, None if t == 20 else .5, 9, 11)
         self.assertEqual(inc.todas, [])
 
+    def test_microcortes_sueltos_se_agrupan(self):
+        det, inc = self.nuevo()
+        for t in range(1000000, 1000300):
+            self.tick(det, t, None if t % 60 == 30 else .5, 9, 11)  # 1 pérdida suelta cada minuto, nunca 2 seguidas
+        self.assertEqual([i["tipo"] for i in inc.todas], ["microcortes"])
+
     def test_un_destino_caido(self):
         det, inc = self.nuevo()
         for t in range(40):
@@ -186,6 +192,21 @@ class TestPublicar(unittest.TestCase):
             txt = f.read()
         self.assertIn("Incidencias: 1", txt)
         self.assertFalse(os.path.exists(os.path.join(b, "otro.txt")))
+
+    def test_no_toca_tasks_yaml_con_cambios_sin_guardar(self):
+        d = tempfile.mkdtemp()
+        self.sh("git", "init", "-q", "-b", "main", d)
+        self.sh("git", "config", "user.email", "t@t", cwd=d)
+        self.sh("git", "config", "user.name", "t", cwd=d)
+        os.makedirs(os.path.join(d, ".board"))
+        p = os.path.join(d, ".board/tasks.yaml")
+        _w(p, YAML)
+        self.sh("git", "add", ".", cwd=d)
+        self.sh("git", "commit", "-q", "-m", "i", cwd=d)
+        _w(p, YAML + "# edición manual\n")
+        self.assertFalse(V.publicar_tablero(d, "T-005", "x", "m", lambda m: None))
+        with open(p) as f:
+            self.assertIn("edición manual", f.read())
 
     def test_no_publica_fuera_de_la_rama_principal(self):
         d = tempfile.mkdtemp()

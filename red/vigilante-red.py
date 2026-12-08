@@ -50,7 +50,7 @@ def actualizar_tarea(path, tarea, notas, hoy):
         if re.match(r"updated:", l):
             L[i] = f"updated: {hoy}"
             break
-    ini = next((i for i, l in enumerate(L) if re.fullmatch(rf"  - id: [\"']?{re.escape(tarea)}[\"']?\s*", l)), None)
+    ini = next((i for i, l in enumerate(L) if re.fullmatch(rf"  - id: [\"']?{re.escape(tarea)}[\"']?\s*(#.*)?", l)), None)
     if ini is None:
         raise ValueError(f"No encuentro la tarea {tarea} en {path}")
     fin = next((i for i in range(ini + 1, len(L)) if L[i].startswith("  - id:")), len(L))
@@ -73,12 +73,15 @@ def actualizar_tarea(path, tarea, notas, hoy):
         L[u] = f"    updated: {hoy}"
     else:
         L.insert(fin, f"    updated: {hoy}")
-    with open(path, "w", encoding="utf-8") as f:
+    tmp = path + ".tmp"
+    with open(tmp, "w", encoding="utf-8") as f:
         f.write("\n".join(L))
+    os.replace(tmp, path)
 
 
 def git(repo, *args):
-    return subprocess.run(["git", "-C", repo, *args], capture_output=True, text=True, timeout=120)
+    env = dict(os.environ, GIT_TERMINAL_PROMPT="0")
+    return subprocess.run(["git", "-C", repo, *args], capture_output=True, text=True, timeout=120, env=env)
 
 
 def publicar_tablero(repo, tarea, notas, mensaje, log=print):
@@ -88,6 +91,9 @@ def publicar_tablero(repo, tarea, notas, mensaje, log=print):
         log(f"Tablero: {repo} está en la rama «{rama}», no en la principal; no publico (el tablero lee la principal).")
         return False
     tiene_remoto = bool(git(repo, "remote").stdout.strip())
+    if git(repo, "status", "--porcelain", "--", ".board/tasks.yaml").stdout.strip():
+        log("Tablero: .board/tasks.yaml tiene cambios sin guardar en el clon; no lo toco (usa un clon exclusivo para el vigilante).")
+        return False
     for intento in (1, 2):
         if tiene_remoto:
             r = git(repo, "pull", "--rebase", "--autostash", "-q")
@@ -100,7 +106,7 @@ def publicar_tablero(repo, tarea, notas, mensaje, log=print):
             actualizar_tarea(ruta, tarea, notas, time.strftime("%Y-%m-%d"))
         except Exception as e:
             log(f"Tablero: no pude actualizar tasks.yaml: {e}")
-            git(repo, "checkout", "--", ".board/tasks.yaml")
+            git(repo, "checkout", "--", ".board/tasks.yaml")  # estaba limpio (comprobado arriba)
             return False
         git(repo, "add", ".board/tasks.yaml")
         r = git(repo, "commit", "-q", "-m", mensaje, "--", ".board/tasks.yaml")
@@ -109,11 +115,11 @@ def publicar_tablero(repo, tarea, notas, mensaje, log=print):
             return False
         if not tiene_remoto:
             return True
-        r = git(repo, "push", "-q")
+        r = git(repo, "push", "-q", "origin", f"HEAD:{rama}")
         if r.returncode == 0:
             return True
         log(f"Tablero: git push falló (intento {intento}): {r.stderr.strip()[:200]}")
-        git(repo, "reset", "-q", "--hard", "HEAD~1")  # deshace mi commit y reintenta con el remoto al día
+        git(repo, "reset", "-q", "--keep", "HEAD~1")  # deshace solo mi commit (solo toca tasks.yaml) y reintenta
     return False
 
 
@@ -172,9 +178,10 @@ class Incidencias:
             return inc
 
     def puntual(self, tipo, sev, detalle, ts=None):
-        clave = f"{tipo}#{self.n + 1}"
-        inc, _ = self.abrir(clave, tipo, sev, detalle, ts)
-        self.cerrar(clave, ts)
+        with self.lock:
+            clave = f"{tipo}#{self.n + 1}"
+            self.abrir(clave, tipo, sev, detalle, ts)
+            self.cerrar(clave, ts)
 
     def cerrar_todas(self, ts=None):
         for c in list(self.abiertas):
@@ -191,8 +198,9 @@ class Detector:
         self.dest = ["puerta_enlace"] * hay_gw + list(externos)
         self.externos = list(externos)
         self.st = {d: dict(perd=0, ok=0, rtts=collections.deque(maxlen=600), rec=collections.deque(maxlen=5),
-                           env=0, perdidos=0) for d in self.dest}
+                           env=0, perdidos=0, lt=collections.deque(maxlen=50)) for d in self.dest}
         self.ignorar_hasta = 0.0
+        self.micro_ult = {}
         self.alerta_traza = None  # callback(ip, id)
 
     def muestra(self, dest, ts, rtt):
@@ -201,6 +209,8 @@ class Detector:
             return
         s["env"] += 1
         if rtt is None:
+            if s["perd"] == 0:
+                s["lt"].append(ts)  # solo el inicio de cada racha: un corte largo cuenta como uno
             s["perd"] += 1
             s["ok"] = 0
             s["perdidos"] += 1
@@ -232,6 +242,11 @@ class Detector:
                     self.alerta_traza("gw", I.n)
             elif gw["ok"] >= 5:
                 I.cerrar("perdida_local", ahora)
+        for d, s in st.items():  # microcortes de 1 s que nunca llegan a 2 seguidos: se agrupan
+            recientes = [t for t in s["lt"] if ahora - t <= 600]
+            if len(recientes) >= (3 if d == "puerta_enlace" else 5) and ahora - self.micro_ult.get(d, 0) > 1800:
+                self.micro_ult[d] = ahora
+                I.puntual("microcortes", "media", f"{len(recientes)} rachas de pérdida en 10 min hacia {d} (microcortes repetidos)", ahora)
         ext = [st[e] for e in self.externos]
         todos_perdidos = bool(ext) and all(e["perd"] >= 3 for e in ext)
         if todos_perdidos and not gw_mal:
@@ -272,6 +287,7 @@ class Vigilante:
         self.a = a
         self.parar = threading.Event()
         self.lock = threading.Lock()
+        self.lock_avisos = threading.Lock()  # aparte: avisar() se llama con self.lock cogido (desde evaluar)
         self.cola_avisos = []
         self.procs = []
         self.ult_traza = 0.0
@@ -286,7 +302,8 @@ class Vigilante:
     # --- avisos externos (opcionales)
     def avisar(self, titulo, texto, prioridad="default"):
         self.log(f"AVISO {titulo}: {texto}")
-        self.cola_avisos.append((titulo, texto, prioridad))
+        with self.lock_avisos:
+            self.cola_avisos.append((titulo, texto, prioridad))
 
     def hilo_avisos(self):
         while not self.parar.wait(30):
@@ -295,7 +312,8 @@ class Vigilante:
     def enviar_avisos(self):
         if not self.cola_avisos:
             return
-        msgs, self.cola_avisos = self.cola_avisos, []
+        with self.lock_avisos:
+            msgs, self.cola_avisos = self.cola_avisos, []
         titulo = msgs[0][0] if len(msgs) == 1 else f"{len(msgs)} avisos de red"
         texto = "\n".join(f"{t}: {x}" for t, x, _ in msgs)[:1500]
         prio = "high" if any(p == "high" for _, _, p in msgs) else "default"
@@ -327,10 +345,12 @@ class Vigilante:
                     self.registrar(nombre, ip, float(m.group(1)), None)
                 elif "unreachable" in l.lower() or "sendmsg" in l or "failure" in l.lower():
                     self.registrar(nombre, ip, time.time(), None)
+            p.stdout.close()
             p.wait()
-            if not self.parar.wait(2):
-                if self.det.st[nombre]["perd"] == 0:  # ping murió (p.ej. interfaz caída): cuenta como pérdida
-                    self.registrar(nombre, ip, time.time(), None)
+            if p in self.procs:
+                self.procs.remove(p)
+            if not self.parar.wait(1):  # ping murió (p.ej. interfaz caída): cada reintento cuenta como pérdida
+                self.registrar(nombre, ip, time.time(), None)
 
     def registrar(self, nombre, ip, ts, rtt):
         with self.lock:
@@ -414,7 +434,12 @@ class Vigilante:
                 cont = self.contadores()
                 delta = {k: v - prev_cont.get(k, v) for k, v in cont.items() if v > prev_cont.get(k, v)}
                 if delta:
-                    self.inc.puntual("errores_tarjeta", "media", "Errores nuevos en la tarjeta: " + ", ".join(f"{k} +{v}" for k, v in delta.items()), ahora)
+                    self.sin_errores = 0
+                    self.inc.abrir("errores_tarjeta", "errores_tarjeta", "media", "Errores nuevos en la tarjeta: " + ", ".join(f"{k} +{v}" for k, v in delta.items()), ahora)
+                else:
+                    self.sin_errores = getattr(self, "sin_errores", 0) + 1
+                    if self.sin_errores >= 2:
+                        self.inc.cerrar("errores_tarjeta", ahora)
                 prev_cont, t_cont = cont, ahora
 
     # --- DNS
@@ -442,7 +467,8 @@ class Vigilante:
                 else:
                     fallos[et] += 1
                     gw_mal = self.det.st.get("puerta_enlace", {}).get("perd", 0) >= 2
-                    if fallos[et] >= 2 and not gw_mal and time.time() >= self.det.ignorar_hasta:
+                    corte = gw_mal or "perdida_externa" in self.inc.abiertas or "enlace_caido" in self.inc.abiertas
+                    if fallos[et] >= 2 and not corte and time.time() >= self.det.ignorar_hasta:
                         self.inc.abrir(clave, "dns_fallo", "media", f"El DNS {et} ({ip}) no responde ({est}) desde hace {fallos[et]} consultas")
 
     # --- log del kernel
@@ -454,7 +480,8 @@ class Vigilante:
             return
         self.procs.append(p)
         for l in p.stdout:
-            if self.a.iface in l and KERNEL_PAT.search(l):
+            if self.a.iface in l and KERNEL_PAT.search(l) and time.time() - getattr(self, "ult_kernel", 0) > 60:
+                self.ult_kernel = time.time()
                 self.inc.puntual("kernel_enlace", "baja", "Kernel: " + l.strip()[-180:])
 
     # --- publicación en el tablero
@@ -481,16 +508,17 @@ class Vigilante:
     def publicar(self, motivo):
         if not self.a.tablero:
             return
+        n0 = self.inc.nuevas
         try:
             ok = publicar_tablero(self.a.tablero, self.a.tarea, self.notas(),
                                   f"Red: vigilante ({motivo})", self.log)
         except Exception as e:
             ok = False
             self.log(f"Tablero: error al publicar: {e}")
+        self.ult_pub = time.time()  # también si falla: se reintenta pasado publicar_cada, no cada 30 s
         if ok:
             self.log(f"Tablero actualizado ({motivo}).")
-            self.ult_pub = time.time()
-            self.inc.nuevas = 0
+            self.inc.nuevas = max(0, self.inc.nuevas - n0)
 
     def hilo_publicar(self):
         self.ult_pub = time.time()
@@ -503,6 +531,18 @@ class Vigilante:
                 self.publicar(f"{self.inc.nuevas} incidencias nuevas")
             elif hace >= 86400:
                 self.publicar("parte diario")
+
+    def vivo(self, f, *args):
+        """Si un hilo muere por una excepción, lo anota y lo relanza (el vigilante tiene que durar una semana)."""
+        while not self.parar.is_set():
+            try:
+                f(*args)
+                if self.parar.is_set() or f != self.hilo_kernel:
+                    return
+                self.parar.wait(30)  # journalctl terminó (rotación del journal): vuelve a engancharse
+            except Exception as e:
+                self.log(f"Hilo {f.__name__} falló: {e!r}; lo relanzo en 5 s")
+                self.parar.wait(5)
 
     # --- bucle principal
     def correr(self):
@@ -518,9 +558,9 @@ class Vigilante:
         self.inc = Incidencias(a.datos, self.avisar)
         self.det = Detector(self.inc, hay_gw=bool(a.gw), externos=a.externos)
         self.det.alerta_traza = self.traza
-        hilos = [threading.Thread(target=self.hilo_ping, args=("puerta_enlace", a.gw))] if a.gw else []
-        hilos += [threading.Thread(target=self.hilo_ping, args=(e, e)) for e in a.externos]
-        hilos += [threading.Thread(target=f) for f in (self.hilo_enlace, self.hilo_dns, self.hilo_kernel, self.hilo_avisos, self.hilo_publicar)]
+        hilos = [threading.Thread(target=self.vivo, args=(self.hilo_ping, "puerta_enlace", a.gw))] if a.gw else []
+        hilos += [threading.Thread(target=self.vivo, args=(self.hilo_ping, e, e)) for e in a.externos]
+        hilos += [threading.Thread(target=self.vivo, args=(f,)) for f in (self.hilo_enlace, self.hilo_dns, self.hilo_kernel, self.hilo_avisos, self.hilo_publicar)]
         for h in hilos:
             h.daemon = True
             h.start()
@@ -528,13 +568,16 @@ class Vigilante:
         for h in (signal.SIGTERM, signal.SIGINT):
             signal.signal(h, lambda *_: self.parar.set())
         ult = time.time()
+        ult_b = time.clock_gettime(time.CLOCK_BOOTTIME)  # avanza también durante la suspensión y no sufre saltos de NTP
         ult_min = int(ult // 60)
         ult_est = 0
         while not self.parar.wait(1) and time.time() < self.t_fin:
             ahora = time.time()
-            if ahora - ult > 5:  # el equipo estuvo suspendido/congelado
+            b = time.clock_gettime(time.CLOCK_BOOTTIME)
+            if b - ult_b > 5:  # el equipo estuvo suspendido/congelado
                 with self.lock:
-                    self.det.suspension(ult, ahora)
+                    self.det.suspension(ahora - (b - ult_b), ahora)
+            ult_b = b
             with self.lock:
                 self.det.evaluar(ahora)
             if int(ahora // 60) != ult_min:
@@ -682,7 +725,11 @@ def main():
         sys.exit("No encuentro ninguna interfaz de red.")
     if not por_mac:
         print(f"AVISO: ninguna interfaz tiene la MAC {a.mac}; uso {a.iface}.")
-    a.gw = M.puerta_enlace(a.iface)
+    for _ in range(60):  # tras el arranque el DHCP puede tardar: espera hasta 2 min la puerta de enlace
+        a.gw = M.puerta_enlace(a.iface)
+        if a.gw:
+            break
+        time.sleep(2)
     os.makedirs(a.datos, exist_ok=True)
     pf = os.path.join(a.datos, "inicio.json")  # un reinicio del servicio no alarga la semana
     now = time.time()

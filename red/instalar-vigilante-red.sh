@@ -34,7 +34,9 @@ RestartSec=15
 WantedBy=multi-user.target"
 if [ "$DRY" = 1 ]; then echo "$CONTENIDO"; exit 0; fi
 if [ -n "$REPO" ] && [ "$(sudo -u "$USUARIO" git -C "$REPO" rev-parse --abbrev-ref HEAD)" != "main" ]; then
-  echo "AVISO: $REPO no está en la rama main; el vigilante no publicará en el tablero hasta que lo esté."; fi
+  echo "ERROR: $REPO no está en la rama main (el tablero lee la principal). Haz 'git checkout main && git pull' o usa un clon exclusivo con --repo."; exit 1; fi
+if [ -n "$REPO" ] && ! sudo -u "$USUARIO" env GIT_TERMINAL_PROMPT=0 git -C "$REPO" push --dry-run -q origin HEAD >/dev/null 2>&1; then
+  echo "ERROR: con tu usuario no puedo hacer push desde $REPO (credenciales). Configura una clave SSH sin passphrase o un token y prueba 'git push'."; exit 1; fi
 mkdir -p "$DATOS"; chown "$USUARIO" "$DATOS"
 echo "$CONTENIDO" > "$UNIT"
 systemctl daemon-reload && systemctl enable --now vigilante-red
