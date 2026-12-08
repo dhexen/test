@@ -31,6 +31,8 @@ Lo aprendido en tareas anteriores de este repo (lo apunta el agente del tablero 
 - La wifi del portátil está apagada desde el 08/12: el alias `ssh portatil` del mini PC apunta ahora a la IP del cable (192.168.1.138) con `HostKeyAlias 192.168.1.137`; si vuelve a fallar, mira `ip neigh | grep 48:ba:4e` en el mini PC.
 - Antes de borrar líneas de `incidencias.jsonl` en el portátil, para el servicio (`systemctl --user stop vigilante-red`); desde 21a90ea el vigilante recoloca solo los contadores de publicación al arrancar.
 - El mini PC (enp3s0, 192.168.1.20) tiene DNS fijos 192.168.1.1 y 8.8.8.8, no los que reparte el DHCP del router; para ver los DNS del DHCP mira el portátil con `nmcli -f DHCP4 dev show enp0s31f6`.
+- Para estimar la velocidad del enlace de un equipo de la LAN sin entrar en él: diferencia de RTT entre ping -s 60000 y ping -s 56 desde el mini PC (~1-2 ms a gigabit, >10 ms si hay un tramo a 100 Mb/s); lo hace red/comprobar-enlaces.sh, junto con una descarga de 1 GB.
+- Para pruebas de descarga desde el mini PC/portátil funcionan http://ipv4.download.thinkbroadband.com/1GB.zip y https://proof.ovh.net/files/1Gb.dat (~910 Mb/s); speed.cloudflare.com/__down devuelve 403 y speed.hetzner.de no responde.
 <!-- notas del agente: fin -->
 
 <!-- modelos: inicio (lo mantiene el agente del tablero) -->
