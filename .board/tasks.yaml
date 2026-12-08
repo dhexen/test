@@ -228,3 +228,11 @@ tasks:
         notes: "Desde el mini PC no puedo entrar al portátil (192.168.1.137): su SSH rechaza el acceso y no tengo clave, contraseña ni sudo. Además el instalador solo funciona con el repo en `main`, así que primero hay que fusionar el PR."
         options: ["Lo instalo yo en el portátil con las órdenes del README (tras fusionar el PR a main)","Fusiono el PR y añado una clave pública del mini PC al authorized_keys del portátil, con sudo sin contraseña, y que lo instale el agente en la siguiente petición","Me paso a ver el portátil y lo hacemos juntos"]
         answer: "Lo instalo yo en el portátil con las órdenes del README (tras fusionar el PR a main)"
+  - id: T-006
+    title: "Segunda prueba del agente en el mini PC"
+    description: "Tarea de prueba del encendido por Wake-on-LAN: añadir al final de PRUEBA-MINIPC.md (si no existe, crearlo) una línea con la salida de hostname y la fecha, y abrir el pull request."
+    why: "Comprobar el ciclo completo con el mini PC apagado solo: el NAS lo enciende al ver la señal del tablero (T-019 del tablero)."
+    status: en_curso
+    model: haiku
+    updated: 2026-12-08
+    agent: cola
