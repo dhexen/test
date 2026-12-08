@@ -34,6 +34,9 @@ Servicio que vigila la red 24/7 durante una semana desde el portátil Linux (tar
 | Respuestas que llegan por la wifi (ARP flux, ver abajo), portátil suspendido o apagado | baja, no cuenta como corte |
 
 Los cortes se miden con pings cada 0,2 s, así que se ven microcortes de 1 s.
+Si el router vuelve a callar menos de 3 s después de volver (alguna respuesta suelta en medio de un corte), es el
+mismo corte. Si internet tarda menos de 3 s más que el router en volver, es la cola del corte del router y no un
+«corte de internet con el router bien».
 
 **Avisos.** Agrupa las incidencias del último minuto. Las altas se avisan enseguida, las medias como mucho cada
 10 min y las bajas cada hora. Además hay un parte diario a las 21:00 y un informe final al acabar la semana.
@@ -67,6 +70,8 @@ En el portátil:
 - aviso de prueba: `python3 ~/.local/share/vigilante-red/vigilante-red.py --probar-aviso`.
 
 Para empezar una semana nueva, borra `~/.local/state/vigilante-red/estado.json` y reinicia el servicio.
+Si quitas a mano líneas de `incidencias.jsonl` (con el servicio parado), al arrancar recoloca los contadores de lo ya
+publicado según la hora de la última publicación; lo posterior se publica.
 
 ## Pruebas
 
