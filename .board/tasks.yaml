@@ -234,7 +234,7 @@ tasks:
     description: "Tengo una impresora (laserjet mfp m140w) que funciona por wifi y usb pero si un pc de sobremesa no tiene wifi y no esta conectada directamente al usb no puede imprimir. Habría alguna manera de poner disponible en la red esta impresora usando el minipc por ejemplo, conectandola ahi por usb? Aun no esta conectada al minipc pero podría hacerlo."
     status: en_curso
     updated: 2026-12-08
-    agent: cola
+    agent: trabajando
     agent_session: c645533b-e7bd-4cf7-9162-35074ee8bcc5
     agent_branch: agente/t-007-impresora
     agent_model: opus
