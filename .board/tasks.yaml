@@ -208,7 +208,8 @@ tasks:
         status: hecho
         notes: "08/12: en el router quedan 1.1.1.1, 8.8.8.8 y 8.8.4.4 (fuera .145 y 212.230.135.2). Comprobado desde el PC Windows tras ipconfig /renew: los tres resuelven. El router da concesiones infinitas, así que cada equipo con cable sigue con los DNS viejos hasta que renueve: falta el otro PC (ipconfig /renew) y el portátil (nmcli connection up \"Conexión cableada 1\"). Mejor aún: poner en el router una concesión finita (p. ej. 24 h)."
       - title: "Ampliado en T-005c: Cambiar el cable del portátil (va a 100 Mb/s)"
-        status: pendiente
+        status: hecho
+        notes: "08/12: era el puerto del switch. La tarjeta (Intel I219-LM) y el switch ofrecían 1000 Mb/s pero se quedaba en 100 (un par que no conducía). Con el mismo cable Cat5e en otro puerto va a 1000 Mb/s estable desde las 15:13. Ese puerto del switch conviene no usarlo."
       - title: "Ampliado en T-005d: Analizar la semana del vigilante de red (15/12)"
         status: pendiente
       - title: "Reconectar el cable del portátil: nmcli connection up \"Conexión cableada 1\" (pide contraseña)"
