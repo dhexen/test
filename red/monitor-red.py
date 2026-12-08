@@ -8,7 +8,7 @@ Qué mide, cada segundo salvo que se diga:
   - ping (1/s) a: puerta de enlace, 1.1.1.1, 8.8.8.8 (y los que añadas con --ping)
   - estado del enlace (carrier, velocidad, dúplex) y contadores de errores de la tarjeta
   - DNS (cada 5 s) al DNS del sistema, al router y a 1.1.1.1
-  - conexión TCP/443 (cada 5 s) a Discord, Teams, Steam... (--tcp host:puerto para más)
+  - conexión TCP/443 (cada 5 s) a 1.1.1.1 y 8.8.8.8 (--tcp host:puerto para más)
   - al detectar un corte: traza con mtr/traceroute y mensajes del kernel al final
 """
 import argparse, csv, os, re, socket, statistics, struct, subprocess, sys, threading, time
@@ -16,9 +16,8 @@ from datetime import datetime
 
 MAC_DEFECTO = "48:ba:4e:ef:5a:aa"
 PING_EXTERNOS = ["1.1.1.1", "8.8.8.8"]
-TCP_DEFECTO = ["discord.com:443", "teams.microsoft.com:443", "gateway.discord.gg:443",
-               "steamcommunity.com:443", "1.1.1.1:443"]
-DNS_NOMBRES = ["discord.com", "teams.microsoft.com", "google.com"]
+TCP_DEFECTO = ["1.1.1.1:443", "8.8.8.8:443"]
+DNS_NOMBRES = ["google.com", "cloudflare.com", "wikipedia.org"]
 CONTADORES = ["rx_errors", "tx_errors", "rx_dropped", "tx_dropped", "rx_crc_errors", "rx_missed_errors",
               "rx_fifo_errors", "tx_carrier_errors", "collisions", "rx_length_errors", "rx_frame_errors"]
 ETHTOOL_CLAVES = re.compile(r"(err|drop|crc|miss|fifo|pause|collis|carrier|align|fragment|jabber|undersize|oversize|timeout|reset)", re.I)

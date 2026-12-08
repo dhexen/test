@@ -1,32 +1,43 @@
-# Monitor de micro cortes de red
+# Monitor de red (micro cortes)
 
-Script para el portátil Linux (MAC `48:ba:4e:ef:5a:aa`). Mide la red durante un rato y genera `informe.md`.
-Solo usa Python 3 (biblioteca estándar) y `ping`, `ip`; mejora con `ethtool` y `mtr` (`sudo apt install ethtool mtr-tiny`).
+Dos herramientas para el portátil Linux (MAC `48:ba:4e:ef:5a:aa`). Solo Python 3 estándar + `ping`/`ip`; mejor con `ethtool` y `mtr` (`sudo apt install ethtool mtr-tiny`).
 
-## Uso
+## 1. Vigilante 24/7 (una semana) — `vigilante-red.py`
+
+Corre como servicio, detecta incidencias en tiempo real y **actualiza la tarea del tablero** cuando pasa algo.
 
 ```bash
-sudo ./red/monitor-red.sh 2h          # captura 2 horas (por defecto 1h); sudo para leer ethtool -S y el log del kernel
-# Ctrl-C para parar antes: el informe se genera igualmente
-python3 red/monitor-red.py informe captura-red/<fecha>   # regenerar el informe
+git pull                                   # en el portátil, con el repo en la rama main
+sudo ./red/instalar-vigilante-red.sh --repo "$PWD"             # instala y arranca el servicio
+sudo ./red/instalar-vigilante-red.sh --repo "$PWD" --ntfy MI-TEMA-SECRETO   # además avisa al móvil (app ntfy)
+systemctl status vigilante-red ; journalctl -u vigilante-red -f
+sudo ./red/instalar-vigilante-red.sh --quitar                  # desinstalar
 ```
 
-Opciones: `--mac`, `-o carpeta`, `--ping IP` (extra, repetible), `--tcp host:puerto` (extra, repetible).
-Los datos quedan en `captura-red/<fecha>/` (`informe.md`, CSV, `trazas.txt`, `kernel.log`, `meta.txt`).
-Déjalo **corriendo mientras usas Teams/juegos** y **apunta la hora** de cada corte que notes para cruzarla con el informe.
-Para comparar, lánzalo también en el otro PC a la vez.
+- Arranca solo con el portátil y se reinicia si falla. La semana (`--duracion 7d`) se cuenta desde el primer arranque aunque se reinicie.
+- Mientras vigila pide a systemd que **no suspenda** el equipo. Si cierras la tapa, comprueba que el portátil no se suspende (si lo hiciera, queda anotado como «equipo_suspendido», no como fallo de red).
+- Mide cada segundo el ping a la puerta de enlace, 1.1.1.1 y 8.8.8.8 (por la interfaz con esa MAC), vigila carrier/velocidad/dúplex y errores de la tarjeta, DNS cada 10 s y el log del kernel.
 
-## Qué mide
-- Ping 1/s a la puerta de enlace, 1.1.1.1 y 8.8.8.8 (pérdidas, RTT, p95/p99, jitter).
-- Enlace: carrier, velocidad, dúplex, `carrier_changes`, contadores de errores/CRC/descartes (`/sys` y `ethtool -S`).
-- DNS cada 5 s (router y 1.1.1.1) y conexión TCP/443 a Discord, Teams, Steam y 1.1.1.1.
-- Traza (`mtr`) automática al fallar un destino externo; mensajes del kernel sobre la tarjeta.
+| Incidencia | Gravedad | Qué significa |
+|---|---|---|
+| `enlace_caido`, `enlace_flap`, `enlace_renegociado` | alta | cable/puerto/switch (se cae el enlace físico o baja de 1000 Mb/s) |
+| `perdida_local` | media→alta (≥10 s) | se pierde el ping al router: cable, switch o router |
+| `perdida_externa` | media→alta (≥10 s) | el router responde pero no hay internet: ISP/línea |
+| `errores_tarjeta` | media | CRC/frame/fifo nuevos: cable o conectores |
+| `dns_fallo` | media | DNS que no responde con la red sana |
+| `latencia_alta`, `destino_inalcanzable`, `kernel_enlace` | baja | picos sin pérdida, un destino concreto caído, mensajes del kernel |
+| `equipo_suspendido` | baja | hueco por suspensión (no es fallo) |
 
-## Cómo leer el informe
-| Si ves… | Probable causa |
-|---|---|
-| Pérdidas contra la puerta de enlace | cable, switch o router de casa |
-| Cambios de enlace / velocidad 100 Mb/s / CRC subiendo | cable o conector defectuoso |
-| Pérdidas solo a externos, con el router sano | ISP o línea |
-| Picos de latencia sin pérdida | saturación (bufferbloat) |
-| Fallos TCP/DNS con ping sano | ese servicio/DNS concreto |
+**Cómo te informa**
+- Escribe en `.board/tasks.yaml` el campo `notes` de **T-005** (resumen, disponibilidad y últimas incidencias), con commit y push (solo de ese fichero). Publica cada 30 min si hay novedades, a los 2 min si es grave y un parte diario si no hay nada. Solo publica si el clon está en `main` (el tablero lee la principal).
+- Con `--ntfy`/`--webhook` envía un aviso al móvil (opcional; ntfy.sh es público: usa un tema largo e impredecible; el texto solo lleva la descripción técnica de la incidencia).
+- Datos en `~/vigilante-red/`: `incidencias.jsonl`, `minuto.csv` (resumen por minuto), `perdidas.csv`, `trazas.txt` (mtr durante cortes), `informe-semana.md` (al terminar; o `python3 red/vigilante-red.py informe ~/vigilante-red`).
+
+Al acabar la semana, pide al agente que revise `informe-semana.md` y te diga qué cambiar.
+
+Pruebas: `python3 -I red/test_vigilante.py`.
+
+## 2. Captura puntual — `monitor-red.py`
+
+Una captura detallada de unas horas con informe (`sudo ./red/monitor-red.sh 2h` → `captura-red/<fecha>/informe.md`).
+Útil para profundizar cuando el vigilante ya ha señalado una hora o un tipo de fallo. Opciones: `--mac`, `-o`, `--ping IP`, `--tcp host:puerto`.
