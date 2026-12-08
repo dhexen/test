@@ -123,6 +123,19 @@ class TestDetector(unittest.TestCase):
         self.assertEqual(tipos.count("enlace_caido"), 1, s.incs)
         self.assertNotIn("corte_lan", tipos)
 
+    def test_parpadeo_del_cable_no_se_achaca_al_router(self):
+        s = Simulacion()
+        s.correr(0, 2)
+        s.correr(2, 3.4, caidos=(GW, E1, E2))     # ya va 1,4 s sin respuesta: corte abierto
+        parpadeo = dict(ENLACE_OK, carrier_changes=4)
+        s.correr(3.4, 6, caidos=(GW, E1, E2), enlace=parpadeo)   # se ve el parpadeo
+        s.correr(6, 25, enlace=parpadeo)
+        self.assertEqual([i["tipo"] for i in s.incs], ["enlace_caido"], s.incs)
+
+    def test_velocidad_desconocida_no_es_lenta(self):
+        d = V.Detector([E1])
+        self.assertEqual(d.ver_enlace(dict(ENLACE_OK, speed=-1), cuando(0)), [])
+
     def test_parpadeo_y_cambio_de_velocidad(self):
         d = V.Detector([E1])
         d.ver_enlace(dict(ENLACE_OK), cuando(0))
@@ -172,6 +185,38 @@ class TestDetector(unittest.TestCase):
         d.ver_identidad(GW, "1c:64:99:c5:87:8e", "192.168.1.138/24", cuando(0))
         incs = d.ver_identidad(GW, "aa:bb:cc:dd:ee:ff", "192.168.1.150/24", cuando(30))
         self.assertEqual({i["tipo"] for i in incs}, {"router_cambiado", "ip_cambiada"})
+
+
+class TestCondiciones(unittest.TestCase):
+    """Lo permanente (cable a 100 Mb/s, DNS muerto) se avisa una vez, no en cada reinicio del portátil."""
+
+    def vigilante(self, tmp, estado):
+        import threading
+        v = V.Vigilante.__new__(V.Vigilante)
+        v.lock, v.estado, v.incidencias, v.f_inc = threading.Lock(), estado, [], Path(tmp) / "inc.jsonl"
+        return v
+
+    def test_no_repite_tras_reinicio_y_vuelve_a_avisar_si_reaparece(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            estado = {}
+            d = V.Detector([E1])
+            v = self.vigilante(tmp, estado)
+            v.registrar(d.ver_enlace(dict(ENLACE_OK, speed=100), cuando(0)))
+            for k in range(3):
+                v.registrar(d.ver_dns({"192.168.1.145": None}, ["192.168.1.145"], cuando(k), False))
+            self.assertEqual(len(v.incidencias), 2)
+            # reinicio: detector y vigilante nuevos, mismo estado
+            d2, v2 = V.Detector([E1]), self.vigilante(tmp, estado)
+            v2.registrar(d2.ver_enlace(dict(ENLACE_OK, speed=100), cuando(100)))
+            for k in range(3):
+                v2.registrar(d2.ver_dns({"192.168.1.145": None}, ["192.168.1.145"], cuando(100 + k), False))
+            self.assertEqual(v2.incidencias, [])
+            # el DNS se arregla (tras el reinicio no hay «recuperado»: se olvida en silencio) y luego vuelve a fallar
+            v2.olvidar("dns:192.168.1.145")
+            d3, v3 = V.Detector([E1]), self.vigilante(tmp, estado)
+            for k in range(3):
+                v3.registrar(d3.ver_dns({"192.168.1.145": None}, ["192.168.1.145"], cuando(200 + k), False))
+            self.assertEqual([i["tipo"] for i in v3.incidencias], ["dns_caido"])
 
 
 class TestPing(unittest.TestCase):
@@ -243,6 +288,18 @@ class TestTablero(unittest.TestCase):
             self.assertEqual(t["T-005"]["agent_notes"], "x")
             self.assertEqual(t["T-004"]["updated"], "2026-12-01")
             self.assertEqual(t["T-006"]["title"], "siguiente")
+
+    def test_editar_tarea_con_notes_en_bloque_y_lineas_en_blanco(self):
+        viejo = '    notes: "viejo\n      en dos líneas"'
+        self.assertIn(viejo, TAREAS)
+        texto = TAREAS.replace(viejo, "    notes: |\n      párrafo uno\n\n      párrafo dos")
+        nuevo, _ = V.editar_tarea(texto, "T-005", {"notes": "nuevo"}, "2026-12-08")
+        self.assertNotIn("párrafo", nuevo)
+        datos = yaml_valido(nuevo)
+        if datos is not None:
+            t = {x["id"]: x for x in datos["tasks"]}
+            self.assertEqual(t["T-005"]["notes"], "nuevo")
+            self.assertEqual(t["T-005"]["status"], "en_curso")
 
     def test_editar_tarea_sin_notes_y_tarea_ausente(self):
         nuevo, estado = V.editar_tarea(TAREAS, "T-006", {"notes": "hola"}, "2026-12-08")

@@ -72,7 +72,11 @@ umask 077
 CFG_IN="$cfg_in" GH_T="$token" /usr/bin/python3 - <<'EOF'
 import json, os, pathlib
 p = pathlib.Path.home() / ".config/vigilante-red/config.json"
-cfg = json.loads(os.environ["CFG_IN"] or "{}")
+try:   # se mezcla con lo que ya hubiera: reinstalar desde otra máquina no borra el tema de ntfy
+    cfg = json.loads(p.read_text())
+except (OSError, ValueError):
+    cfg = {}
+cfg.update(json.loads(os.environ["CFG_IN"] or "{}"))
 if os.environ["GH_T"]:
     cfg["gh_token"] = os.environ["GH_T"]
 p.write_text(json.dumps(cfg, indent=1))
@@ -82,6 +86,7 @@ umask 022
 if [ ! -d "$BASE/repo/.git" ]; then
   git clone -q https://github.com/dhexen/test.git "$BASE/repo"
 fi
+git -C "$BASE/repo" fetch -q origin main && git -C "$BASE/repo" checkout -q -f -B main origin/main
 git -C "$BASE/repo" config user.name "$(git config --global user.name || echo dhexen)"
 git -C "$BASE/repo" config user.email "$(git config --global user.email || echo dhexen@users.noreply.github.com)"
 # ¿puede hacer push a main con ese token, sin sesión gráfica?

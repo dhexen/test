@@ -318,11 +318,11 @@ class Detector:
         out = []
         prev, self.enlace = self.enlace, e
         if prev is None:
-            if e["carrier"] == 1 and e["speed"] and e["speed"] < 1000:
+            if e["carrier"] == 1 and (e["speed"] or 0) > 0 and e["speed"] < 1000:
                 out.append(inc("enlace_lento", "alta", cuando,
                                f"La tarjeta cableada negocia a {e['speed']} Mb/s {e['duplex'] or ''}, no a 1000 Mb/s. "
                                "En equipos gigabit suele ser un cable dañado o de 2 pares, un conector mal crimpado "
-                               "o un puerto del switch/router defectuoso."))
+                               "o un puerto del switch/router defectuoso.", clave=f"velocidad:{e['speed']}"))
             if e["carrier"] != 1:
                 out.append(inc("enlace_caido", "alta", cuando, "Al arrancar el vigilante el cable no tiene enlace."))
             return out
@@ -332,17 +332,25 @@ class Detector:
         elif prev["carrier"] != 1 and e["carrier"] == 1:
             c = self.corte.pop("enlace", None)
             ini = c["inicio"] if c else cuando
+            self.corte.pop("lan", None)   # lo perdido mientras no había cable es la caída del cable, no del router
+            self.corte.pop("internet", None)
             if reloj is not None:
                 self.gracia_hasta = reloj + self.GRACIA   # DHCP/ARP tardan un poco: ya contamos la caída del cable
             out.append(inc("enlace_caido", "alta", ini,
                            f"El enlace físico del cable se cayó y volvió a {e['speed']} Mb/s {e['duplex'] or ''}.",
                            fin=cuando))
         elif cambios >= 2 and e["carrier"] == 1:
+            self.corte.pop("lan", None)
+            self.corte.pop("internet", None)
+            if reloj is not None:
+                self.gracia_hasta = reloj + self.GRACIA
             out.append(inc("enlace_caido", "alta", cuando,
                            f"El enlace físico parpadeó ({cambios} cambios en un segundo) sin que llegáramos a verlo caído."))
-        if e["carrier"] == 1 and prev["carrier"] == 1 and e["speed"] != prev["speed"] and e["speed"] and prev["speed"]:
+        if (e["carrier"] == 1 and prev["carrier"] == 1 and e["speed"] != prev["speed"]
+                and (e["speed"] or 0) > 0 and (prev["speed"] or 0) > 0):
             out.append(inc("enlace_lento" if e["speed"] < 1000 else "enlace_renegociado", "alta", cuando,
-                           f"El enlace cambió de {prev['speed']} a {e['speed']} Mb/s."))
+                           f"El enlace cambió de {prev['speed']} a {e['speed']} Mb/s.",
+                           clave=f"velocidad:{e['speed']}" if e["speed"] < 1000 else None, quita="velocidad:"))
         if e["carrier"] == 1 and prev["carrier"] == 1 and e["duplex"] != prev["duplex"]:
             out.append(inc("enlace_renegociado", "alta", cuando, f"El dúplex cambió de {prev['duplex']} a {e['duplex']}."))
         return out
@@ -495,11 +503,12 @@ class Detector:
                         extra = (" Es el DNS PRINCIPAL que reparte el router por DHCP: cada equipo espera a que falle "
                                  "antes de probar el siguiente, lo que da esperas y fallos de conexión aleatorios.")
                     out.append(inc("dns_caido", "alta" if extra else "media", cuando,
-                                   f"El servidor DNS {s} no responde.{extra}"))
+                                   f"El servidor DNS {s} no responde.{extra}", clave=f"dns:{s}"))
             else:
                 self.dns_mal[s] = 0
                 if self.dns_estado.get(s) == "mal":
-                    out.append(inc("dns_recuperado", "baja", cuando, f"El servidor DNS {s} vuelve a responder ({ms:.0f} ms)."))
+                    out.append(inc("dns_recuperado", "baja", cuando, f"El servidor DNS {s} vuelve a responder ({ms:.0f} ms).",
+                                   quita=f"dns:{s}"))
                 self.dns_estado[s] = "ok"
         return out
 
@@ -509,8 +518,14 @@ RE_KERNEL = re.compile(r"(NIC Link is|Hardware Unit Hang|NETDEV WATCHDOG|transmi
 RE_KERNEL_GRAVE = re.compile(r"(Hang|WATCHDOG|timed out|Reset adapter|PCIe Bus Error|AER:)", re.I)
 
 
-def inc(tipo, gravedad, inicio, detalle, fin=None, duracion_s=None):
+def inc(tipo, gravedad, inicio, detalle, fin=None, duracion_s=None, clave=None, quita=None):
+    """clave: condición permanente (p. ej. «dns:IP») que no se vuelve a avisar tras un reinicio mientras siga igual;
+    quita: prefijo de las condiciones que deja de haber (p. ej. al recuperarse un DNS)."""
     d = {"tipo": tipo, "gravedad": gravedad, "inicio": iso(inicio), "detalle": detalle}
+    if clave:
+        d["clave"] = clave
+    if quita:
+        d["quita"] = quita
     if fin is not None:
         d["fin"] = iso(fin)
     if duracion_s is not None:
@@ -535,7 +550,7 @@ NOMBRES = {
 
 def yaml_str(v):
     """Cadena YAML entre comillas dobles (JSON es YAML válido) sin caracteres de control raros."""
-    v = re.sub(r"[\x00-\x08\x0b-\x1f\x7f  ]", " ", v)
+    v = re.sub(r"[\x00-\x08\x0b-\x1f\x7f\x85\u2028\u2029]", " ", v)
     return json.dumps(v, ensure_ascii=False)
 
 
@@ -570,9 +585,17 @@ def editar_tarea(texto, tarea, campos, hoy):
             k = next((k for k, l in enumerate(bloque) if re.match(r"^ {%d}status:" % F, l)), len(bloque) - 1)
             bloque.insert(k + 1, nueva)
         else:
-            k = j + 1   # quitamos también las líneas de continuación (escalares multilínea)
-            while k < len(bloque) and bloque[k].strip() and (len(bloque[k]) - len(bloque[k].lstrip())) > F:
-                k += 1
+            k = j + 1   # quitamos también las líneas de continuación (escalares multilínea, con líneas en blanco)
+            while k < len(bloque):
+                if bloque[k].strip():
+                    if (len(bloque[k]) - len(bloque[k].lstrip())) <= F:
+                        break
+                    k += 1
+                else:
+                    sig = next((m for m in range(k, len(bloque)) if bloque[m].strip()), None)
+                    if sig is None or (len(bloque[sig]) - len(bloque[sig].lstrip())) <= F:
+                        break
+                    k = sig
             bloque[j:k] = [nueva]
     lines[ini:fin] = bloque
     out = "\n".join(lines)
@@ -600,12 +623,19 @@ class Tablero:
             log(f"[sin publicar] notes de {self.tarea}:\n{notes}")
             return True
         for intento in range(1, 4):
+            # un git cortado por un reinicio del servicio puede dejar cerrojos; el clon es solo nuestro
+            for lock in (".git/index.lock", ".git/HEAD.lock", f".git/refs/heads/{self.rama}.lock"):
+                (self.repo / lock).unlink(missing_ok=True)
             r = self.git("fetch", "-q", "origin", self.rama)
             if r.returncode != 0:
                 log(f"git fetch falló: {r.stderr.strip()[:300]}")
                 return False
-            self.git("checkout", "-q", "-B", self.rama, f"origin/{self.rama}")
-            self.git("reset", "-q", "--hard", f"origin/{self.rama}")
+            for args in (("checkout", "-q", "-f", "-B", self.rama, f"origin/{self.rama}"),
+                         ("reset", "-q", "--hard", f"origin/{self.rama}")):
+                r = self.git(*args)
+                if r.returncode != 0:
+                    log(f"git {args[0]} falló: {r.stderr.strip()[:300]}")
+                    return False
             f = self.repo / ".board" / "tasks.yaml"
             try:
                 texto = f.read_text(encoding="utf-8")
@@ -621,6 +651,9 @@ class Tablero:
                 return True
             if nuevo == texto:
                 return True
+            if nuevo.count("- id:") != texto.count("- id:"):
+                log("La edición de tasks.yaml no cuadra (cambia el número de tareas): no la publico.")
+                return False
             f.write_text(nuevo, encoding="utf-8")
             r = self.git("commit", "-q", "-m", f"Vigilante de red: {self.tarea} · {resumen}", "--", ".board/tasks.yaml")
             if r.returncode != 0:
@@ -670,6 +703,7 @@ class Vigilante:
         self.f_inc = self.dir / "incidencias.jsonl"
         self.f_stats = self.dir / "minutos.jsonl"
         self.lock = threading.Lock()
+        self.lock_pub = threading.Lock()   # una publicación cada vez (aviso de inicio, bucle y final)
         self.parar = threading.Event()
         self.estado = self._cargar_estado()
         self.incidencias = self._cargar_incidencias()
@@ -722,11 +756,25 @@ class Vigilante:
     def registrar(self, lista):
         for i in lista:
             with self.lock:
+                conds = self.estado.setdefault("condiciones", [])
+                if i.get("quita"):   # «quita» va antes: un cambio 100 → 10 Mb/s quita la vieja y pone la nueva
+                    conds[:] = [c for c in conds if not c.startswith(i["quita"])]
+                if i.get("clave"):
+                    if i["clave"] in conds:   # ya avisada antes de un reinicio y sigue igual
+                        log(f"(sigue igual, ya avisado) {i['detalle']}")
+                        continue
+                    conds.append(i["clave"])
                 i["n"] = len(self.incidencias) + 1
                 self.incidencias.append(i)
                 with self.f_inc.open("a") as f:
                     f.write(json.dumps(i, ensure_ascii=False) + "\n")
             log(f"INCIDENCIA [{i['gravedad']}] {i['tipo']}: {i['detalle']}")
+
+    def olvidar(self, prefijo):
+        """Quita en silencio condiciones que ya no se dan (p. ej. tras un reinicio, el DNS ya responde)."""
+        with self.lock:
+            conds = self.estado.get("condiciones", [])
+            conds[:] = [c for c in conds if not c.startswith(prefijo)]
 
     # -- tiempo
     @property
@@ -758,6 +806,7 @@ class Vigilante:
         prox_30 = time.monotonic()
         seg_prev = time.monotonic()
         ecos_prev = ecos_recibidos()
+        perturbado = -1e9   # último instante con corte, caída de cable o periodo de gracia
         while not self.parar.is_set():
             self.parar.wait(0.2)
             reloj, cuando = time.monotonic(), ahora()
@@ -771,8 +820,14 @@ class Vigilante:
                     p.reiniciar_reloj()
                 self.det.corte.clear()
                 self.det.gracia_hasta = reloj + self.det.GRACIA
+                perturbado = reloj
+                for p in self.pings.values():
+                    p.recoger()
                 continue
-            nuevas = self.det.ver_enlace(estado_enlace(self.iface), cuando, reloj)
+            enlace = estado_enlace(self.iface)
+            nuevas = self.det.ver_enlace(enlace, cuando, reloj)
+            if enlace["carrier"] == 1 and (enlace["speed"] or 0) >= 1000:
+                self.olvidar("velocidad:")
             sin_resp = {d: p.sin_respuesta() for d, p in self.pings.items()}
             ecos = ecos_recibidos()
             delta_ecos = (ecos - ecos_prev) if (ecos is not None and ecos_prev is not None and ecos >= ecos_prev) else 0
@@ -784,6 +839,8 @@ class Vigilante:
                         self.segundos["lan"] = max(0, self.segundos["lan"] - int(i["duracion_s"]))
                         self.segundos["internet"] = max(0, self.segundos["internet"] - int(i["duracion_s"]))
             self.registrar(nuevas)
+            if self.det.corte or nuevas or reloj < self.det.gracia_hasta:
+                perturbado = reloj
             # contabilidad de disponibilidad (por segundos)
             if reloj - seg_prev >= 1:
                 seg_prev = reloj
@@ -797,14 +854,20 @@ class Vigilante:
             if reloj >= prox_30:
                 prox_30 = reloj + 30
                 self.registrar(self.det.ver_contadores(contadores(self.iface), cuando))
-                gw = gateway_de(self.iface) or self.gw
+                gw = self.args.router or gateway_de(self.iface) or self.gw
+                if gw and gw != self.gw:   # tras reiniciar, el DHCP puede no haber dado ruta todavía
+                    log(f"Router: {self.gw} → {gw}")
+                    if self.gw in self.pings:
+                        self.pings.pop(self.gw).detener()
+                    self.det.corte.pop("lan", None)
+                    self.gw = gw
+                    self.pings[gw] = Ping(gw, self.iface, self.args.intervalo)
+                    self.hilo(f"ping {gw}", self.pings[gw].bucle)
                 self.registrar(self.det.ver_identidad(gw, mac_de(gw, self.iface) if gw else None, ip_de(self.iface), cuando))
             if reloj >= prox_min:
                 prox_min = reloj + 60
                 datos = {d: p.recoger() for d, p in self.pings.items()}
-                en_corte = bool(self.det.corte) or any(
-                    v.get("duracion_s") for v in self.incidencias[-5:]
-                    if dt.datetime.fromisoformat(v["inicio"]) > cuando - dt.timedelta(seconds=70))
+                en_corte = reloj - perturbado < 70
                 self.registrar(self.det.ver_minuto(self.gw, datos, cuando, en_corte))
                 fila = {"t": iso(cuando)}
                 for d, m in datos.items():
@@ -823,22 +886,35 @@ class Vigilante:
             servidores = list(dict.fromkeys(self.dns_repartidos + self.args.dns))
             res = {s: consulta_dns(s, dispositivo=self.iface) for s in servidores}
             self.dns_ultimo = res
+            for srv, ms in res.items():
+                if ms is not None:
+                    self.olvidar(f"dns:{srv}")
             en_corte = bool(self.det.corte)
             self.registrar(self.det.ver_dns(res, self.dns_repartidos, ahora(), en_corte))
             self.parar.wait(10)
 
     def bucle_kernel(self):
         cmd = ["journalctl", "-k", "-f", "-n", "0", "-o", "short-iso", "--no-pager"]
+        try:
+            pci = Path(f"/sys/class/net/{self.iface}/device").resolve().name
+        except OSError:
+            pci = None
+        try:
+            driver = Path(f"/sys/class/net/{self.iface}/device/driver").resolve().name
+        except OSError:
+            driver = None
+        marcas = [m for m in (self.iface, pci, driver) if m]
+        avisado = False
         vistos = {}   # mensaje normalizado -> última vez (para no repetir el mismo aviso en ráfaga)
         while not self.parar.is_set():
-            p = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True, bufsize=1)
+            t0 = time.monotonic()
+            p = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, bufsize=1)
             try:
                 with p.stdout:
                     for l in p.stdout:
                         if self.parar.is_set():
                             break
-                        if RE_KERNEL.search(l) and (self.iface in l or "e1000" in l or "igb" in l or "r8169" in l
-                                                    or "NETDEV" in l or "AER" in l):
+                        if RE_KERNEL.search(l) and any(m in l for m in marcas):
                             grave = bool(RE_KERNEL_GRAVE.search(l))
                             msg = l.split(": ", 1)[-1].strip()
                             clave = re.sub(r"\d+", "#", msg)
@@ -851,7 +927,14 @@ class Vigilante:
             finally:
                 if p.poll() is None:
                     p.kill()
+                err = (p.stderr.read() or "").strip()
+                p.stderr.close()
                 p.wait()
+            if time.monotonic() - t0 < 5 and not self.parar.is_set() and not avisado:
+                avisado = True
+                self.registrar([inc("vigilante", "baja", ahora(),
+                                    f"No puedo leer el log del kernel ({err[:150] or 'journalctl sale enseguida'}): "
+                                    "no veré cuelgues ni resets de la tarjeta.")])
             self.parar.wait(30)
 
     # -- publicación
@@ -899,60 +982,87 @@ class Vigilante:
         txt = "\n".join(out)
         return txt[:6000]
 
-    def publicar(self, motivo, prioridad=3, final=False):
+    def publicar(self, motivo, prioridad=3, final=False, tablero=True, siempre=False):
         """Reescribe `notes` en el tablero y avisa por ntfy de las incidencias aún no avisadas.
-        Cada parte lleva su propio contador, para que un reintento del tablero no repita el aviso al móvil."""
-        notes = self.notes(final=final)
-        with self.lock:
-            hasta = len(self.incidencias)
-            nuevas = self.incidencias[self.estado["avisadas"]:]
-            tablero_pend = self.estado["publicadas"] < hasta
-        ok = self.tablero.publicar(notes, motivo)
-        if ok:
+        Tablero y ntfy llevan cada uno su contador: si uno falla, al reintentar no se repite el otro.
+        Sin incidencias nuevas solo avisa al móvil si `siempre` (inicio, parte diario, informe final).
+        Devuelve (tablero_ok, ntfy_ok)."""
+        with self.lock_pub:
             with self.lock:
-                self.estado["publicadas"] = hasta
-                self.estado["ultima_publicacion"] = iso(ahora())
-        if nuevas or not tablero_pend:
+                hasta = len(self.incidencias)
+                nuevas = self.incidencias[self.estado["avisadas"]:]
+            ok = True
+            if tablero:
+                ok = self.tablero.publicar(self.notes(final=final), motivo)
+                if ok:
+                    with self.lock:
+                        self.estado["publicadas"] = hasta
+                        self.estado["ultima_publicacion"] = iso(ahora())
+            nuevas = [i for i in nuevas if i["tipo"] != "dns_recuperado"] or nuevas
             if nuevas:
                 cuerpo = "\n".join(f"{hora(i['inicio'])} [{i['gravedad']}] {i['detalle']}" for i in nuevas[-8:])
                 if len(nuevas) > 8:
                     cuerpo = f"(+{len(nuevas) - 8} más en el tablero)\n" + cuerpo
             else:
-                cuerpo = notes.split("\n\n")[0]
+                cuerpo = self.notes(final=final).split("\n\n")[0]
             if not ok and not self.args.sin_publicar:
                 cuerpo += "\n(No he podido actualizar el tablero; lo reintento.)"
             titulo = "Vigilante de red: informe final" if final else f"Red: {motivo}"
-            if avisar_ntfy(self.cfg, titulo, cuerpo, prioridad, tarea=f"dhexen/test:{self.args.tarea}") or not self.cfg.get("ntfy_topic"):
+            avisado = (not self.cfg.get("ntfy_topic") or not (nuevas or siempre)
+                       or avisar_ntfy(self.cfg, titulo, cuerpo, prioridad, tarea=f"dhexen/test:{self.args.tarea}"))
+            if avisado:
                 with self.lock:
                     self.estado["avisadas"] = hasta
-        self._guardar_estado()
-        return ok
+            self._guardar_estado()
+            return ok, avisado
 
     def bucle_publicar(self):
         """Agrupa: publica 60 s después de la primera incidencia sin publicar (para juntar las que van seguidas).
         Si hay alguna alta, enseguida; si la peor es media, como mucho cada 10 min; si solo hay bajas, cada hora.
+        Si falla el tablero o ntfy, reintenta solo esa parte, con esperas crecientes (hasta 1 h).
         Además, un parte diario a las 21:00 aunque no haya nada."""
         ultima = 0.0
+        espera = {"tablero": 0.0, "ntfy": 0.0}     # no reintentar antes de...
+        fallos = {"tablero": 0, "ntfy": 0}
+
+        def anotar(parte, bien):
+            fallos[parte] = 0 if bien else fallos[parte] + 1
+            espera[parte] = 0.0 if bien else time.monotonic() + min(3600, 60 * 2 ** (fallos[parte] - 1))
+
         while not self.parar.is_set():
             self.parar.wait(10)
             with self.lock:
-                desde = min(self.estado["publicadas"], self.estado["avisadas"])
-                pend = [i for i in self.incidencias[desde:] if i["tipo"] != "dns_recuperado"]
-            hoy = ahora()
-            if hoy.hour == 21 and self.estado.get("parte") != hoy.date().isoformat():
-                self.estado["parte"] = hoy.date().isoformat()
-                self.publicar("parte diario", 2)
-                ultima = time.monotonic()
-            elif pend:
-                edad = (hoy - dt.datetime.fromisoformat(pend[0]["inicio"])).total_seconds()
-                grav = max((i["gravedad"] for i in pend), key=GRAVEDADES.index)
-                if edad >= 60 and time.monotonic() - ultima >= {"alta": 0, "media": 600, "baja": 3600}[grav]:
-                    tipos = collections.Counter(NOMBRES.get(i["tipo"], i["tipo"]) for i in pend)
-                    motivo = ", ".join(f"{t.lower()} ({n})" if n > 1 else t.lower() for t, n in tipos.most_common(3))
-                    if self.publicar(motivo, {"alta": 4, "media": 3, "baja": 2}[grav]):
-                        ultima = time.monotonic()
-                    else:
-                        self.parar.wait(120)
+                pend_t = [i for i in self.incidencias[self.estado["publicadas"]:] if i["tipo"] != "dns_recuperado"]
+                pend_n = [i for i in self.incidencias[self.estado["avisadas"]:] if i["tipo"] != "dns_recuperado"]
+                parte_hecho = self.estado.get("parte")
+            hoy, mono = ahora(), time.monotonic()
+            if hoy.hour == 21 and parte_hecho != hoy.date().isoformat() and mono >= espera["tablero"]:
+                ok_t, ok_n = self.publicar("parte diario", 2, siempre=True)
+                anotar("tablero", ok_t)
+                anotar("ntfy", ok_n)
+                if ok_t:
+                    with self.lock:
+                        self.estado["parte"] = hoy.date().isoformat()
+                    ultima = mono
+                continue
+            pend = pend_t or pend_n
+            if not pend:
+                continue
+            edad = (hoy - dt.datetime.fromisoformat(pend[0]["inicio"])).total_seconds()
+            grav = max((i["gravedad"] for i in pend), key=GRAVEDADES.index)
+            if edad < 60 or mono - ultima < {"alta": 0, "media": 600, "baja": 3600}[grav]:
+                continue
+            tipos = collections.Counter(NOMBRES.get(i["tipo"], i["tipo"]) for i in pend)
+            motivo = ", ".join(f"{t.lower()} ({n})" if n > 1 else t.lower() for t, n in tipos.most_common(3))
+            prio = {"alta": 4, "media": 3, "baja": 2}[grav]
+            if pend_t and mono >= espera["tablero"]:
+                ok_t, ok_n = self.publicar(motivo, prio)
+                anotar("tablero", ok_t)
+                anotar("ntfy", ok_n)
+                ultima = mono
+            elif not pend_t and pend_n and mono >= espera["ntfy"]:
+                _, ok_n = self.publicar(motivo, prio, tablero=False)   # el tablero ya está al día
+                anotar("ntfy", ok_n)
 
     def informe_final(self):
         with self.lock:
@@ -988,7 +1098,8 @@ class Vigilante:
         self.hilo("kernel", self.bucle_kernel)
         self.hilo("publicar", self.bucle_publicar)
         if not self.estado.get("arrancado"):
-            self.estado["arrancado"] = iso(ahora())
+            with self.lock:
+                self.estado["arrancado"] = iso(ahora())
             self.hilo("aviso-inicio", self._aviso_inicio)
         try:
             self.hilo("principal", self.bucle_principal).join()
@@ -1003,13 +1114,18 @@ class Vigilante:
     def _aviso_inicio(self):
         self.parar.wait(40)   # deja que salgan las primeras incidencias (enlace lento, DNS caído)
         if not self.parar.is_set():
-            self.publicar("vigilante en marcha", 3)
+            self.publicar("vigilante en marcha", 3, siempre=True)
 
     def terminar(self):
         self.parar.set()
         self.informe_final()
-        self.publicar("informe final", 4, final=True)
-        self.estado["finalizado"] = iso(ahora())
+        for intento in range(10):   # el informe final importa: reintenta unos minutos si la red falla justo ahora
+            ok_t, _ = self.publicar("informe final", 4, final=True, siempre=True)
+            if ok_t:
+                break
+            time.sleep(60)
+        with self.lock:
+            self.estado["finalizado"] = iso(ahora())
         self._guardar_estado()
         log("Semana terminada: informe final escrito y publicado.")
 
