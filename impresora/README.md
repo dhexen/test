@@ -91,8 +91,22 @@ funcione. Solo si fallan las dos anteriores.
 ## Pasos que quedan (los tuyos)
 
 1. ~~WPS en el router + botón de wifi de la impresora~~ Hecho: está en 192.168.1.131.
-2. Reservar en el router la IP 192.168.1.131 para la MAC `48:ea:62:08:7d:3d` (DHCP estático), para que no
-   cambie y no haya que volver a añadirla.
+2. Fijar la IP de la impresora para que no cambie y no haya que volver a añadirla. **Con la cuenta 1234 del
+   router no se puede** (ver abajo); pendiente de elegir otra vía.
 3. En el sobremesa: Agregar impresora → por la IP 192.168.1.131. Poner papel e imprimir una página de prueba.
 
 Si la wifi no llega bien donde está la impresora, volver al plan B.
+
+## Fijar la IP: lo que se probó en el router (08/12/2026)
+
+- Router: **GRG-4280us** (ONT de fibra, web Realtek/Boa en http://192.168.1.1). DHCP con rango
+  **192.168.1.128-253**; lo que esté por debajo de .128 no lo reparte el router.
+- La reserva se hace en LAN → DHCP → «MAC-Based Assignment» (`/admin/macIptbl.asp`). Con la cuenta de usuario
+  (1234) esa opción no sale en el menú; la página se puede abrir, pero **el router acepta el formulario y no
+  guarda nada** (la tabla sigue vacía). Hace falta la cuenta de administrador, que suele tener solo el operador.
+- Alternativas:
+  - **IP fija en la propia impresora**, fuera del rango del router (p. ej. 192.168.1.50; máscara 255.255.255.0,
+    puerta de enlace y DNS 192.168.1.1), desde su web (http://192.168.1.131 → Red → IPv4). Si la IP queda mal,
+    se arregla por USB o restaurando la red de la impresora.
+  - **No fijarla**: Windows la encuentra por su nombre en la red (mDNS/WSD), así que aunque cambie la IP suele
+    seguir funcionando si se añade «por nombre» y no por IP.
