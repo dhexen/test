@@ -267,7 +267,7 @@ tasks:
     status: en_curso
     related: T-005
     updated: 2026-12-08
-    agent: cola
+    agent: trabajando
   - id: T-005d
     title: "Analizar la semana del vigilante de red (15/12)"
     description: "Cuando acabe la semana (15/12 09:52), revisar ~/.local/state/vigilante-red/informe-final.md y minutos.jsonl del portátil, sacar conclusiones sobre los micro cortes y, si ya no hace falta, desinstalar el servicio (red/instalar-en-portatil.sh --desinstalar) y borrar el token de ~/.config/vigilante-red/config.json."
