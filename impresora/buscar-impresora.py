@@ -5,8 +5,8 @@ Sirve para comprobar que la HP M140w se ha unido a la wifi de casa y saber su IP
 Funciona en Windows y Linux, sin dependencias:  python buscar-impresora.py [192.168.1]
 """
 import concurrent.futures as cf
-import re
 import socket
+import struct
 import sys
 import urllib.request
 
@@ -32,13 +32,39 @@ def abiertos(ip):
     return r
 
 
-def titulo(ip):
+def _attr(tag, nombre, valor):
+    n, v = nombre.encode(), valor.encode()
+    return bytes([tag]) + struct.pack(">H", len(n)) + n + struct.pack(">H", len(v)) + v
+
+
+def modelo(ip):
+    """Pregunta por IPP (Get-Printer-Attributes) el nombre y el estado de la impresora."""
+    cuerpo = (struct.pack(">HHI", 0x0101, 0x000B, 1) + b"\x01"
+              + _attr(0x47, "attributes-charset", "utf-8")
+              + _attr(0x48, "attributes-natural-language", "es")
+              + _attr(0x45, "printer-uri", f"ipp://{ip}/ipp/print") + b"\x03")
     try:
-        html = urllib.request.urlopen(f"http://{ip}/", timeout=3).read(20000).decode("utf-8", "replace")
-        m = re.search(r"<title[^>]*>(.*?)</title>", html, re.I | re.S)
-        return m.group(1).strip() if m else ""
+        pet = urllib.request.Request(f"http://{ip}:631/ipp/print", cuerpo, {"Content-Type": "application/ipp"})
+        r = urllib.request.urlopen(pet, timeout=4).read()
     except Exception:
         return ""
+    attrs, nombre, i = {}, None, 9
+    while i < len(r):
+        tag = r[i]
+        i += 1
+        if tag < 0x10:  # separador de grupo
+            if tag == 3:
+                break
+            continue
+        nl = struct.unpack(">H", r[i:i + 2])[0]
+        nombre = r[i + 2:i + 2 + nl].decode() or nombre
+        i += 2 + nl
+        vl = struct.unpack(">H", r[i:i + 2])[0]
+        attrs.setdefault(nombre, []).append(r[i + 2:i + 2 + vl].decode("utf-8", "replace"))
+        i += 2 + vl
+    info = (attrs.get("printer-info") or attrs.get("printer-make-and-model") or [""])[0]
+    avisos = [a for a in attrs.get("printer-state-reasons", []) if a != "none"]
+    return info + (f"  (avisos: {', '.join(avisos)})" if avisos else "")
 
 
 def main():
@@ -51,7 +77,7 @@ def main():
         print("Ninguna. ¿Está encendida y unida a la wifi de casa (no en Wi-Fi Direct)?")
         return 1
     for ip, p in encontradas:
-        print(f"{ip}  puertos {p}  {titulo(ip)}")
+        print(f"{ip}  puertos {p}  {modelo(ip)}")
     print("Añádela en Windows por esa IP y resérvala en el router para que no cambie.")
     return 0
 

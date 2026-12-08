@@ -11,8 +11,17 @@ En casa, la wifi y los cables son **la misma red** (192.168.1.0/24): el router h
 la impresora se conecta **a la wifi de casa** (no en modo «Wi-Fi Direct», que es una red aparte que crea ella
 misma), cualquier PC con cable la ve como una impresora de red más, sin intermediarios.
 
-El 08/12/2026 la impresora **no aparecía en la red** desde el mini PC (ni por mDNS ni con los puertos 631/9100
-abiertos en 192.168.1.1-254). O estaba apagada, o está en Wi-Fi Direct, o no está unida a la wifi de casa.
+Al principio la impresora no aparecía en la red porque estaba apagada. **El 08/12/2026, tras encenderla y
+pulsar WPS, ya está en la wifi de casa**, comprobado desde el mini PC (por cable):
+
+| Dato | Valor |
+|---|---|
+| IP (por DHCP) | **192.168.1.131** |
+| MAC | `48:ea:62:08:7d:3d` |
+| Nombre en la red (mDNS) | `HP LaserJet MFP M140w (087D3D)` |
+| Protocolos | IPP en el 631 (`ipp://192.168.1.131/ipp/print`) y RAW en el 9100 |
+| Sin driver | Mopria 2.2 y AirPrint (PCLm, PWG raster, URF) |
+| Avisos que daba | tóner bajo, bandeja sin papel |
 
 Cómo unirla a la wifi de casa (cualquiera de las tres):
 
@@ -81,8 +90,9 @@ funcione. Solo si fallan las dos anteriores.
 
 ## Pasos que quedan (los tuyos)
 
-1. WPS en el router + botón de wifi de la impresora (o HP Smart).
-2. `python buscar-impresora.py` (o la hoja del botón ⓘ) para ver su IP; reservarla en el router.
-3. En el sobremesa: Agregar impresora → por esa IP. Imprimir una página de prueba.
+1. ~~WPS en el router + botón de wifi de la impresora~~ Hecho: está en 192.168.1.131.
+2. Reservar en el router la IP 192.168.1.131 para la MAC `48:ea:62:08:7d:3d` (DHCP estático), para que no
+   cambie y no haya que volver a añadirla.
+3. En el sobremesa: Agregar impresora → por la IP 192.168.1.131. Poner papel e imprimir una página de prueba.
 
 Si la wifi no llega bien donde está la impresora, volver al plan B.
