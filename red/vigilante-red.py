@@ -518,7 +518,7 @@ class Detector:
                                    f"{len(altos)} pings a internet por encima de {lim:.0f} ms en un minuto "
                                    f"(máx. {max(altos):.0f} ms; lo habitual es ~{base:.0f} ms)."))
             self.base_ext.append(statistics.median(rtts_ext))
-        if not en_corte and perd_ext >= 6 and (not g or g["perdidos"] < 3):
+        if not en_corte and not self.sin_ruta and perd_ext >= 6 and (not g or g["perdidos"] < 3):
             out.append(inc("perdidas_internet", "baja", cuando,
                            f"{perd_ext} pings a internet perdidos sueltos en un minuto con el router respondiendo bien."))
         return out

@@ -144,6 +144,14 @@ class TestDetector(unittest.TestCase):
             incs += d.ver_dns(res, ["192.168.1.145", "8.8.8.8"], cuando(k), False)
         self.assertEqual([i["clave"] for i in incs], ["dns:192.168.1.145"])
 
+    def test_sin_ruta_el_minuto_no_cuenta_perdidas_a_internet(self):
+        d = V.Detector([E1, E2])
+        datos = {GW: {"ok": 290, "perdidos": 0, "rtts": [0.6] * 290},
+                 E1: {"ok": 0, "perdidos": 283, "rtts": []}, E2: {"ok": 0, "perdidos": 283, "rtts": []}}
+        self.assertEqual([i["tipo"] for i in d.ver_minuto(GW, datos, cuando(0), False)], ["perdidas_internet"])
+        d.ver_ruta(False, cuando(1))
+        self.assertEqual(d.ver_minuto(GW, datos, cuando(60), False), [])
+
     def test_ruta_desconocida_no_cambia_nada(self):
         d = V.Detector([E1])
         self.assertEqual(d.ver_ruta(None, cuando(0)), [])
