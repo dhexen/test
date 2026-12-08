@@ -33,9 +33,10 @@ Lo aprendido en tareas anteriores de este repo (lo apunta el agente del tablero 
 - El mini PC (enp3s0, 192.168.1.20) tiene DNS fijos 192.168.1.1 y 8.8.8.8, no los que reparte el DHCP del router; para ver los DNS del DHCP mira el portátil con `nmcli -f DHCP4 dev show enp0s31f6`.
 - Para estimar la velocidad del enlace de un equipo de la LAN sin entrar en él: diferencia de RTT entre ping -s 60000 y ping -s 56 desde el mini PC (~1-2 ms a gigabit, >10 ms si hay un tramo a 100 Mb/s); lo hace red/comprobar-enlaces.sh, junto con una descarga de 1 GB.
 - Para pruebas de descarga desde el mini PC/portátil funcionan http://ipv4.download.thinkbroadband.com/1GB.zip y https://proof.ovh.net/files/1Gb.dat (~910 Mb/s); speed.cloudflare.com/__down devuelve 403 y speed.hetzner.de no responde.
-- En la LAN, 192.168.1.21 es el NAS (D-Link DNS-323 con Alt-F, web en el puerto 80) y 192.168.1.20 es el mini PC por cable; impresora/buscar-impresora.py busca impresoras (puertos 631/9100) en la red.
 - La impresora HP LaserJet MFP M140w está en la wifi de casa en 192.168.1.131 (MAC 48:ea:62:08:7d:3d, IPP en el 631 y RAW en el 9100); impresora/buscar-impresora.py la localiza y la identifica por IPP.
-- En la LAN, 192.168.1.21 es el NAS (D-Link DNS-323 con Alt-F, web en el puerto 80) y 192.168.1.20 es el mini PC por cable.
+- Al NAS (192.168.1.21) se entra desde el mini PC a través del portátil: ssh portatil y desde ahí ssh -i ~/.ssh/id_rsa_nas -o UserKnownHostsFile=~/.config/minipc/nas_known_hosts -o PubkeyAcceptedAlgorithms=+ssh-rsa -o HostKeyAlgorithms=+ssh-rsa root@192.168.1.21; el mini PC no tiene clave propia para 
+- Por SSH sin terminal el PATH del NAS no incluye /sbin ni /usr/sbin: rcsmb, loadsave_settings y /etc/init.d/S61smb fallan con «not found» si no se pone PATH=/sbin:/usr/sbin:/bin:/usr/bin.
+- La web de Alt-F (smb_proc.cgi) reescribe desde cero las secciones de recursos de smb.conf y quita los veto files: después de usarla hay que revisar nas/smb.conf.
 <!-- notas del agente: fin -->
 
 <!-- modelos: inicio (lo mantiene el agente del tablero) -->
