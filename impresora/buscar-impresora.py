@@ -78,7 +78,7 @@ def main():
         return 1
     for ip, p in encontradas:
         print(f"{ip}  puertos {p}  {modelo(ip)}")
-    print("Añádela en Windows por esa IP y resérvala en el router para que no cambie.")
+    print("En Windows, añádela desde «Agregar dispositivo» (por nombre, no por IP) para que la siga aunque cambie la IP.")
     return 0
 
 

@@ -2,8 +2,9 @@
 
 **Problema:** el PC de sobremesa no tiene wifi ni la impresora enchufada por USB, así que no puede imprimir.
 
-> **Decidido (08/12/2026): unir la impresora a la wifi de casa** y no tocar el mini PC. Los planes B y C se
-> quedan aquí solo por si la wifi no funcionara.
+> **Decidido (08/12/2026): unir la impresora a la wifi de casa** y no tocar el mini PC; **sin IP fija** (se
+> añade en Windows desde la lista de dispositivos encontrados). Los planes B y C se quedan aquí solo por si la
+> wifi no funcionara.
 
 ## Lo primero: probablemente no haga falta el mini PC
 
@@ -91,9 +92,14 @@ funcione. Solo si fallan las dos anteriores.
 ## Pasos que quedan (los tuyos)
 
 1. ~~WPS en el router + botón de wifi de la impresora~~ Hecho: está en 192.168.1.131.
-2. Fijar la IP de la impresora para que no cambie y no haya que volver a añadirla. **Con la cuenta 1234 del
-   router no se puede** (ver abajo); pendiente de elegir otra vía.
-3. En el sobremesa: Agregar impresora → por la IP 192.168.1.131. Poner papel e imprimir una página de prueba.
+2. ~~Fijar la IP~~ **Decidido: no se fija** (con la cuenta 1234 el router no guarda la reserva; ver abajo).
+   La impresora sigue por DHCP y Windows la sigue por su nombre, no por la IP.
+3. En el sobremesa (Windows 10/11): Configuración → Bluetooth y dispositivos → Impresoras y escáneres →
+   **Agregar dispositivo** y elegir **«HP LaserJet MFP M140w (087D3D)»** de la lista que aparece. **No** usar
+   «Agregar por dirección TCP/IP»: así Windows la busca por su nombre en la red (WSD/mDNS) y la vuelve a
+   encontrar aunque el router le cambie la IP. Poner papel e imprimir una página de prueba.
+4. Si algún día deja de imprimir: `python buscar-impresora.py` dice su IP actual. Si ha cambiado y Windows no
+   la encuentra sola, quitarla y volver a añadirla desde la lista.
 
 Si la wifi no llega bien donde está la impresora, volver al plan B.
 
