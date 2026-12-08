@@ -214,3 +214,8 @@ tasks:
     agent_branch: agente/t-006-segunda-prueba-del-agente-en-el-mini-pc
     agent_cost: 0.0741
     agent_tokens: 118749
+  - id: T-007
+    title: "Impresora"
+    description: "Tengo una impresora (laserjet mfp m140w) que funciona por wifi y usb pero si un pc de sobremesa no tiene wifi y no esta conectada directamente al usb no puede imprimir. Habría alguna manera de poner disponible en la red esta impresora usando el minipc por ejemplo, conectandola ahi por usb? Aun no esta conectada al minipc pero podría hacerlo."
+    status: pendiente
+    updated: 2026-12-08
