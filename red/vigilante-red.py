@@ -789,6 +789,7 @@ class Vigilante:
         self.pings = {d: Ping(d, self.iface, args.intervalo) for d in destinos}
         self.tablero = Tablero(args.repo, args.tarea, args.rama, cfg.get("gh_token"), dry=args.sin_publicar)
         self.dns_repartidos = []
+        self.sin_ruta_n = 0       # comprobaciones seguidas sin ruta por el cable (con enlace)
         self.dns_ultimo = {}
         self.segundos = {"total": 0, "lan": 0, "internet": 0}
         self.segundos.update(self.estado.get("segundos", {}))
@@ -928,7 +929,10 @@ class Vigilante:
                 prox_30 = reloj + 30
                 self.registrar(self.det.ver_contadores(contadores(self.iface), cuando))
                 tiene_ruta = ruta_por(self.iface)
-                if tiene_ruta is False and not self.det.sin_ruta:
+                # al desenchufar, NetworkManager quita la ruta: solo cuenta si falta con el cable conectado dos veces
+                enlace_ok = "enlace" not in self.det.corte and reloj >= self.det.gracia_hasta
+                self.sin_ruta_n = self.sin_ruta_n + 1 if (tiene_ruta is False and enlace_ok) else 0
+                if self.sin_ruta_n >= 2 and not self.det.sin_ruta:
                     self.registrar(self.det.ver_ruta(False, cuando, conexion_de(self.iface)))
                     for c in list(self.estado.get("condiciones", [])):   # los DNS de internet: no se sabe
                         if c.startswith("dns:") and not es_local(c[4:]):
