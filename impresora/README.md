@@ -110,3 +110,20 @@ Si la wifi no llega bien donde está la impresora, volver al plan B.
     se arregla por USB o restaurando la red de la impresora.
   - **No fijarla**: Windows la encuentra por su nombre en la red (mDNS/WSD), así que aunque cambie la IP suele
     seguir funcionando si se añade «por nombre» y no por IP.
+
+### ¿Es por ser wifi? No
+
+La reserva va por MAC y vale igual para wifi que para cable: el DHCP del router es el mismo. La impresora pide su
+IP al router como cualquier otro equipo; en su tabla de clientes DHCP sale como `NPI087D3D`, 192.168.1.131,
+MAC `48:ea:62:08:7d:3d`. Lo que impide la reserva es que la cuenta 1234 no tiene permiso para guardar.
+
+### El «Print Server» del router
+
+En la cuenta 1234 sí sale Advance → Print Server (`/admin/printServer.asp`), pero solo enseña las URL de las
+impresoras **enchufadas por USB al router**. Ahora la lista está vacía. Usarlo sería otra forma de conectar la
+impresora (USB al router en lugar de wifi):
+
+- **A favor:** la dirección sería la del router (192.168.1.1), que no cambia nunca.
+- **En contra:** hay que llevar la impresora junto al router y cablearla. El escáner por red deja de funcionar
+  (estos print servers solo pasan trabajos de impresión). En el PC hay que instalar el driver de HP y añadirla
+  por la URL que dé el router. Con la wifi, que ya funciona, no aporta nada más.
