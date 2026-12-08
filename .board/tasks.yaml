@@ -236,7 +236,7 @@ tasks:
     description: "Tengo una impresora (laserjet mfp m140w) que funciona por wifi y usb pero si un pc de sobremesa no tiene wifi y no esta conectada directamente al usb no puede imprimir. Habría alguna manera de poner disponible en la red esta impresora usando el minipc por ejemplo, conectandola ahi por usb? Aun no esta conectada al minipc pero podría hacerlo."
     status: en_curso
     updated: 2026-12-08
-    agent: cola
+    agent: trabajando
   - id: T-005b
     title: "Quitar el DNS 192.168.1.145 del DHCP del router"
     description: "El router reparte por DHCP como DNS principal 192.168.1.145, que no existe en la red. Hay que quitarlo en la configuración DHCP/LAN del router y dejar 212.230.135.2 y 8.8.8.8, o encender el equipo que daba DNS en .145."
