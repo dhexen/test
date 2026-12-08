@@ -34,9 +34,12 @@ Lo aprendido en tareas anteriores de este repo (lo apunta el agente del tablero 
 - Para estimar la velocidad del enlace de un equipo de la LAN sin entrar en él: diferencia de RTT entre ping -s 60000 y ping -s 56 desde el mini PC (~1-2 ms a gigabit, >10 ms si hay un tramo a 100 Mb/s); lo hace red/comprobar-enlaces.sh, junto con una descarga de 1 GB.
 - Para pruebas de descarga desde el mini PC/portátil funcionan http://ipv4.download.thinkbroadband.com/1GB.zip y https://proof.ovh.net/files/1Gb.dat (~910 Mb/s); speed.cloudflare.com/__down devuelve 403 y speed.hetzner.de no responde.
 - La impresora HP LaserJet MFP M140w está en la wifi de casa en 192.168.1.131 (MAC 48:ea:62:08:7d:3d, IPP en el 631 y RAW en el 9100); impresora/buscar-impresora.py la localiza y la identifica por IPP.
-- Al NAS (192.168.1.21) se entra desde el mini PC a través del portátil: ssh portatil y desde ahí ssh -i ~/.ssh/id_rsa_nas -o UserKnownHostsFile=~/.config/minipc/nas_known_hosts -o PubkeyAcceptedAlgorithms=+ssh-rsa -o HostKeyAlgorithms=+ssh-rsa root@192.168.1.21; el mini PC no tiene clave propia para 
+- Al NAS (192.168.1.21) se entra desde el mini PC a través del portátil: ssh portatil y desde ahí ssh -i ~/.ssh/id_rsa_nas -o UserKnownHostsFile=~/.config/minipc/nas_known_hosts -o PubkeyAcceptedAlgorithms=+ssh-rsa -o HostKeyAlgorithms=+ssh-rsa root@192.168.1.21; el mini PC no tiene clave propia para
 - Por SSH sin terminal el PATH del NAS no incluye /sbin ni /usr/sbin: rcsmb, loadsave_settings y /etc/init.d/S61smb fallan con «not found» si no se pone PATH=/sbin:/usr/sbin:/bin:/usr/bin.
 - La web de Alt-F (smb_proc.cgi) reescribe desde cero las secciones de recursos de smb.conf y quita los veto files: después de usarla hay que revisar nas/smb.conf.
+- La impresora HP LaserJet MFP M140w está por wifi y DHCP, sin IP fija (con la cuenta 1234 el router no guarda reservas). El 08/12 tenía la 192.168.1.131 y su MAC es 48:ea:62:08:7d:3d; impresora/buscar-impresora.py la localiza y lee su estado por IPP.
+- En el mini PC no se puede lanzar el Chromium de Playwright directamente (faltan librerías del sistema y no hay sudo). Funciona con la imagen oficial en Docker y red de host (mcr.microsoft.com/playwright:v1.65.2-noble, ya descargada).
+- /tmp del mini PC se borra al apagarse: no guardes ahí nada que deba durar entre sesiones de una tarea.
 <!-- notas del agente: fin -->
 
 <!-- modelos: inicio (lo mantiene el agente del tablero) -->
