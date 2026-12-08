@@ -970,6 +970,13 @@ class Vigilante:
         while not self.parar.is_set():
             self.dns_repartidos = dns_de(self.iface) or self.dns_repartidos
             servidores = list(dict.fromkeys(self.dns_repartidos + self.args.dns))
+            # un DNS avisado como caído que el router ya no reparte (lo han quitado del DHCP): se da por resuelto
+            for c in list(self.estado.get("condiciones", [])):
+                if c.startswith("dns:") and c[4:] not in servidores:
+                    self.det.dns_estado.pop(c[4:], None)
+                    self.registrar([inc("dns_recuperado", "baja", ahora(),
+                                        f"El router ya no reparte el DNS {c[4:]}: deja de vigilarse.", quita=c)])
+                    self.olvidar(c)
             res = {s: consulta_dns(s, dispositivo=self.iface) for s in servidores}
             self.dns_ultimo = res
             for srv, ms in res.items():
