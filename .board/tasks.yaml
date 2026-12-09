@@ -273,9 +273,10 @@ tasks:
     title: "Probar el portátil conectado directo al router"
     description: "Conectar el portátil por cable directamente a un puerto LAN del router (sin el switch) unas horas, con el vigilante en marcha, y comparar los cortes hacia el router con los de las 16:06 y 16:15 del 08/12."
     why: "Tras arreglar el puerto del switch siguen habiendo cortes en los que el router e internet dejan de responder a la vez con el cable conectado (33 s a las 16:06 y 3,7 s a las 16:15 del 08/12): hay que separar si el fallo es del switch o del router. Sale de una petición hecha en T-005."
-    status: revision
+    status: en_curso
     related: T-005
     updated: 2026-12-09
+    agent: cola
   - id: T-008
     title: "Discos del NAS accesibles desde todos los PCs"
     description: "Compartir los dos discos del NAS (D-Link DNS-320L con Alt-F, 192.168.1.21) por la red para usarlos desde los PCs de casa: recursos Disco1 y Disco2 con usuario dhexen y contraseña, conectados como unidades de red en el PC Windows y con pasos para el ROG Ally y el otro PC."
