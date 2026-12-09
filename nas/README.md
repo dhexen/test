@@ -14,26 +14,39 @@ Samba (SMB), con usuario y contraseña:
 - No se ven, ni desde la red se pueden tocar, `credenciales-casa`, `tablero-despertar` (el despertador del mini PC),
   `.systemfile`, `lost+found` ni `.!@$mmc` (`veto files`).
 - Solo se entra desde la red de casa (`hosts allow = 192.168.1.0/24`). Sin invitado (`map to guest = Never`).
-- Protocolo: **solo SMB2** (2.0.2, el máximo que tiene el Samba 3.6 de Alt-F), con firma disponible, que es lo que
-  exige Windows 11 24H2. SMB1 está desactivado desde el 08/12.
+- Protocolo: **solo SMB2** (2.0.2, el máximo que tiene el Samba 3.6 de Alt-F). SMB1 está desactivado desde el 08/12.
+- **Sin firma** (`server signing = disabled`, desde el 09/12). Con firma, la CPU del NAS (ARM a 800 MHz) se queda
+  al 100 % y va a ~8 MB/s; sin ella, desde el PC por cable, 31 MB/s escribiendo y 44 MB/s leyendo. A cambio,
+  **cada PC con Windows 11 tiene que dejar de exigir la firma** (Windows 11 24H2 la exige por defecto y, si no,
+  no conecta). Una vez por PC, en PowerShell **como administrador**:
+
+  ```powershell
+  Set-SmbClientConfiguration -RequireSecuritySignature $false -Force
+  ```
+
+  `conectar-nas.cmd` lo comprueba y, si hace falta, lo pide él (sale el aviso de Control de cuentas). Afecta a todas
+  las carpetas compartidas que use ese PC, no solo al NAS; en la red de casa es un riesgo bajo.
 
 La configuración está en `/etc/samba/smb.conf` del NAS, guardada en la flash (`loadsave_settings -sf`). La copia de
 `smb.conf` de esta carpeta es solo de referencia (no tiene secretos).
 
 ## PC Windows (el sobremesa)
 
-Ya está hecho: `desktop-qm7q0mm` (192.168.1.130) está conectado como dhexen a Disco1 y Disco2.
+Ya está hecho: `desktop-qm7q0mm` (192.168.1.130) tiene Disco1 como `N:` y Disco2 como `M:`, con la firma
+obligatoria quitada.
 
 ## ROG Ally (Windows 11)
 
 Igual que cualquier PC con Windows. Con el Ally conectado a la wifi de casa:
 
 **Con el script (lo más rápido).** Copia `conectar-nas.cmd` al Ally (o ábrelo desde una memoria USB) y haz doble clic,
-**sin** «Ejecutar como administrador». Pide la contraseña de dhexen una vez y conecta Disco1 como `Y:` y Disco2 como
-`Z:`. Para otras letras: `conectar-nas.cmd M: N:` desde una consola.
+**sin** «Ejecutar como administrador». Si Windows exige la firma, pide permiso de administrador para quitarla
+(aviso de Control de cuentas: acéptalo). Después pide la contraseña de dhexen una vez y conecta Disco1 como `N:` y
+Disco2 como `M:`, como en el sobremesa. Para otras letras: `conectar-nas.cmd Y: Z:` desde una consola.
 
 **A mano**, desde el Explorador de archivos:
 
+0. Antes, quita la firma obligatoria (el comando de PowerShell de arriba, como administrador).
 1. Clic derecho en **Este equipo** → **Conectar a unidad de red** (en Windows 11 está en «Mostrar más opciones» o en
    el menú «…» de la barra).
 2. Unidad: la letra que quieras. Carpeta: `\\192.168.1.21\Disco1`.
@@ -75,6 +88,9 @@ guardar cosas o ver vídeos, no para cargar juegos.
 - **«Varias conexiones a un servidor por parte del mismo usuario con más de un nombre de usuario no están
   permitidas» (error 1219):** Windows tiene otra conexión abierta al NAS (por ejemplo, como invitado de antes). Abre
   una consola y ejecuta `net use * /delete /y`, y vuelve a conectar (el script ya lo hace con sus dos letras).
+- **No conecta aunque la contraseña es buena** (error 1240, «no autorizada para iniciar sesión desde este equipo», o
+  acceso denegado): ese PC sigue exigiendo la firma. Ejecuta el comando de PowerShell del principio como
+  administrador y vuelve a conectar.
 - **Contraseña rechazada:** prueba con el usuario `192.168.1.21\dhexen`. Si la contraseña se ha perdido, se cambia en
   el NAS: `ssh root@192.168.1.21`, `smbpasswd dhexen` y guárdalo en la flash con `/usr/sbin/loadsave_settings -sf`.
   Después hay que cambiarla en cada PC (Administrador de credenciales de Windows → Credenciales de Windows →
@@ -82,7 +98,8 @@ guardar cosas o ver vídeos, no para cargar juegos.
 - **No encuentra la ruta (error 53/67):** comprueba que el NAS responde (`ping 192.168.1.21`). Usa siempre la IP: el
   nombre del NAS (`DNS-320L-81F857`) no se anuncia de forma que Windows 11 lo encuentre siempre.
 - **Comprobar el NAS sin contraseña:** `python3 nas/sondear-smb.py` debe decir «SMB1 rechazado» y «SMB2 … firma
-  disponible». En el NAS, `smbstatus -b` lista qué PCs están conectados.
+  disponible» (en SMB2 siempre se anuncia como disponible; lo que importa es que no salga «obligatoria», y con
+  `server signing = disabled` el NAS no firma si el PC no lo exige). En el NAS, `smbstatus -b` lista qué PCs están conectados.
 
 ## Mantenimiento
 
