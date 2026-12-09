@@ -1,0 +1,26 @@
+# Tareas hechas hace días (las archiva el agente del tablero). Las vivas están en tasks.yaml.
+tasks:
+  - id: T-001
+    title: "Prueba del agente sin sesión iniciada"
+    description: "Crear un archivo PRUEBA.md con una línea que diga que el agente funciona con la tapa bajada y sin sesión iniciada, y la fecha de hoy."
+    why: "Comprobar que el agente del PC Linux funciona tras reiniciar, con la tapa bajada y sin iniciar sesión."
+    status: hecho
+    agent: hecho
+    updated: 2026-12-06
+    pr: "https://github.com/dhexen/test/pull/1"
+    agent_notes: "06/12 05:30 · Terminado. **T-001: prueba del agente sin sesión iniciada. Hecho.**\n\n**Qué he hecho**\n- He creado `PRUEBA.md` con esta línea: «El agente funciona con la tapa bajada y sin sesión iniciada — 2026-12-06.»\n- Está en el commit `8ac4db1` de la rama `agente/t-001-prueba-del-agente-sin-sesion-iniciada`. Siguiendo las reglas de la sesión, no he tocado `.board/tasks.yaml`, no he hecho push y no he abierto ningún PR.\n\n**Qué he comprobado**\n- El proyecto no tiene tests ni build (solo `index.html`, `CLAUDE.md` y el tablero), así que no había nada que ejecutar.\n- El archivo tiene el contenido correcto y el commit se creó bien.\n\n**Decisiones**\n- He tomado la fecha del reloj del sistema (`date +%F`), que da 2026-12-06, y la he escrito en formato ISO.\n- He dejado el archivo en una sola línea, sin título, porque la tarea pedía exactamente eso.\n\n**Qué deberías revisar**\n- La primera orden que lancé (que también incluía crear el archivo y hacer el commit) se colgó sin mostrar nada y la paré a los 2 minutos. Al lanzar los pasos por separado todo funcionó, y el `git commit` terminó enseguida. No sé por qué se colgó. No parece un problema de firma de commits ni de pinentry, porque no había ningún proceso de gpg o pinentry esperando. Si en otras ejecuciones sin sesión iniciada ves que se queda esperando, puede tener la misma causa.\n\n(Coste aproximado: 0.14 USD)"
+  - id: T-002
+    title: "Archivo de saludo en el idioma que yo elija"
+    description: "Crear un archivo SALUDO.md con un saludo corto. Antes de escribirlo, pregúntame en qué idioma lo quiero (español, inglés o japonés): no lo decidas tú."
+    why: "Probar que el agente sabe parar a preguntar y que se le puede responder desde el tablero."
+    status: hecho
+    agent: hecho
+    updated: 2026-12-06
+    agent_notes: "06/12 05:42 · Terminado. He creado `SALUDO.md` en la raíz del repo con un saludo corto en español, como elegiste en el tablero:\n\n```markdown\n# Saludo\n\n¡Hola! Bienvenido a este repositorio.\n```\n\nEstá en el commit `4e44182` de la rama `agente/t-002-archivo-de-saludo-en-el-idioma-que-yo-el`. No he hecho push ni he tocado `.board/tasks.yaml`.\n\n- **Comprobaciones:** el proyecto no tiene tests ni build, así que no había nada que ejecutar. El commit se hizo bien y no quedó ningún cambio sin guardar.\n- **Decisiones:** el idioma es el que respondiste («Español»). El texto exacto del saludo y el título `# Saludo` los he elegido yo.\n- **Qué revisar:** que el texto te parezca bien.\n\n(Coste aproximado: 0.10 USD)"
+    pr: "https://github.com/dhexen/test/pull/2"
+    subtasks:
+      - title: "Decidir: ¿En qué idioma quieres el saludo de SALUDO.md?"
+        status: hecho
+        notes: "La tarea pide que lo elijas tú y no el agente."
+        options: ["Español","Inglés","Japonés"]
+        answer: "Español"
