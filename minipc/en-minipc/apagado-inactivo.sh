@@ -5,10 +5,13 @@
 #  - el agente del tablero no está en marcha (p. ej. aún no se ha pasado del portátil a este equipo),
 #  - hay alguien conectado por SSH o en consola,
 #  - Claude está trabajando o el agente tiene órdenes en marcha (git, gh…),
-#  - lleva encendido menos de MIN_ENCENDIDO_MIN minutos.
+#  - lleva encendido menos de MIN_ENCENDIDO_MIN minutos,
+#  - el tablero ha puesto tareas en cola hace menos de SENAL_RECIENTE_MIN minutos (el agente aún no las ha cogido:
+#    si se apagara ahora, el NAS ya mandó su WoL con el equipo encendido y nadie volvería a encenderlo).
 set -u
 CONF=/etc/minipc/minipc.conf
 USUARIO=dhexen MODO=poweroff MIN_ENCENDIDO_MIN=6 COMPROBACIONES_INACTIVO=3 DESPERTAR_CADA_MIN=15
+SENAL=https://api.github.com/repos/dhexen/tablero/contents/despertar.json?ref=despertar SENAL_RECIENTE_MIN=10
 [ -f "$CONF" ] && . "$CONF"
 ESTADO=/run/minipc/inactivo
 mkdir -p /run/minipc
@@ -43,6 +46,15 @@ echo "$n" > "$ESTADO"
 if [ "$n" -lt "$COMPROBACIONES_INACTIVO" ]; then
   echo "Sin trabajo ($n/$COMPROBACIONES_INACTIVO)"
   exit 0
+fi
+
+# Última comprobación, solo antes de apagar (una consulta a GitHub cada ~6 min como mucho): ¿tareas recién puestas?
+if [ -n "$SENAL" ] && [ "${SENAL_RECIENTE_MIN:-0}" -gt 0 ]; then
+  ts=$(curl -sf -m20 -H "Accept: application/vnd.github.raw" -H "User-Agent: minipc" "$SENAL" \
+       | tr -d ' \r\n' | sed -n 's/.*"ts":\([0-9]*\).*/\1/p')
+  if [ -n "$ts" ] && [ $(( $(date +%s) - ts )) -lt $((SENAL_RECIENTE_MIN * 60)) ]; then
+    ocupado "el tablero puso tareas en cola hace $(( ($(date +%s) - ts) / 60 )) min"
+  fi
 fi
 
 echo 0 > "$ESTADO"

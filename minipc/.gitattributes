@@ -1,0 +1,4 @@
+# Todo lo de aquí se ejecuta en Linux (mini PC, portátil, NAS): siempre con LF, también desde un clon en Windows.
+* text=auto eol=lf
+*.png binary
+*.iso binary

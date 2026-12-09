@@ -193,3 +193,21 @@ Hacerlo desde una terminal normal del portátil, **no** desde una tarea del agen
   y desactivado**: solo miraba este repo y necesitaba el portátil encendido. Se conserva por si se vuelve a usar.
 - Credenciales (clave SSH del mini PC, contraseñas del mini PC y del NAS): en el portátil (`~/.ssh/`,
   `~/.config/minipc/`), en el PC Windows (`credenciales-casa/`) y en el NAS (`/mnt/sda2/credenciales-casa/`).
+
+## Cuelgue al apagarse (09/12/2026) y watchdog
+
+- **Qué pasó:** a las 12:58 `minipc-apagado-inactivo` lo apagó como siempre (no tuvo que ver con quedarse sin tokens a
+  las 12:55: el agente dejó la tarea con error y el equipo se apagó 3 min después). El apagado llegó hasta el final
+  (`systemd-shutdown`, igual que los que sí apagaron), pero **se colgó al cortar la corriente**: LED encendido, sin red,
+  sordo al WoL y al botón (pulsación corta). Las tareas esperaron dos horas hasta apagarlo a mano con 5 s de botón.
+  Es el primer cuelgue en 35 arranques; el journal se para antes del corte, así que no queda rastro de la causa.
+- **Watchdog** (`en-minipc/watchdog.sh`, lo ejecuta `instalar-root.sh`): carga `iTCO_wdt` en cada arranque, systemd
+  lo alimenta (`RuntimeWatchdogSec=2min`: si el equipo se congela, se reinicia solo) y `watchdog.stop_on_reboot=0`
+  en GRUB hace que el kernel no lo pare al apagar. El hook `wol-apagado.sh` lo deja armado justo antes del corte:
+  si el apagado se vuelve a colgar, a los 2 min la placa se reinicia, el agente recoge lo que haya en cola y vuelve
+  a apagarse. Comprobar tras un arranque: `cat /sys/module/watchdog/parameters/stop_on_reboot` debe dar `0`.
+- **Señal reciente:** antes de apagarse, `apagado-inactivo.sh` mira `despertar.json` del tablero; si hay tareas puestas
+  en cola hace menos de `SENAL_RECIENTE_MIN` (10) min no se apaga (el NAS ya mandó el WoL con el equipo encendido).
+- **El NAS avisa** (ver `despertador-nas/` en el repo del tablero): tras cada WoL comprueba con ping que el mini PC
+  responde, repite el WoL y a los 12 min sin respuesta manda un aviso por ntfy.
+- `./aplicar-kit.sh` lleva todo `en-minipc/` al mini PC ya instalado y vuelve a ejecutar `instalar-root.sh`.
