@@ -44,34 +44,34 @@ tasks:
       - title: "Decidir: ¿Cuál es el mini PC en la red (IP o MAC) y cómo accedo a él ahora mismo?"
         status: hecho
         notes: "Veo 192.168.1.140 y 192.168.1.130 pero no sé cuál es. No quiero tocar el equipo equivocado."
-        options: ["Es 192.168.1.140 y tiene SSH con mi clave", "Es 192.168.1.130 y tiene SSH con mi clave", "Tiene otro sistema sin SSH: iré yo con un USB", "Otra IP/MAC (la indico en la respuesta)"]
+        options: ["Es 192.168.1.140 y tiene SSH con mi clave","Es 192.168.1.130 y tiene SSH con mi clave","Tiene otro sistema sin SSH: iré yo con un USB","Otra IP/MAC (la indico en la respuesta)"]
         answer: "Otra IP/MAC (la indico en la respuesta)"
       - title: "Decidir: ¿Cómo instalo Ubuntu y qué hago con lo que haya en su disco?"
         status: hecho
         notes: "Instalar Ubuntu borra el disco. Y sin acceso remoto o PXE hace falta un USB y alguien físicamente."
-        options: ["Borrar todo el disco; me preparas un USB autoinstall y lo pincho yo", "Borrar todo el disco; instálalo tú por SSH/red si es posible", "Conservar lo que hay y dejar Ubuntu junto a ello (dual boot)", "Solo prepara la guía y los scripts, que la instalación la hago yo"]
+        options: ["Borrar todo el disco; me preparas un USB autoinstall y lo pincho yo","Borrar todo el disco; instálalo tú por SSH/red si es posible","Conservar lo que hay y dejar Ubuntu junto a ello (dual boot)","Solo prepara la guía y los scripts, que la instalación la hago yo"]
         answer: "Borrar todo el disco; instálalo tú por SSH/red si es posible"
       - title: "Probar arranque por red (WoL + PXE) del mini PC"
         status: hecho
       - title: "Decidir: ¿Puedes encender el mini PC (o mirar su pantalla) para que arranque por red? Ahora no responde a WoL ni pide PXE."
         status: hecho
         notes: "Sin presencia física no puedo saber si está apagado, sin red o con la BIOS sin PXE/WoL; el servidor PXE ya está armado esperándolo."
-        options: ["Lo enciendo ahora y arranca por red (vuelve a lanzar la tarea)", "Está encendido pero la BIOS no tiene PXE/WoL: lo activo y reintento", "Ya tiene Ubuntu instalado: te paso su IP para provisionarlo", "No hay nadie junto a él: déjalo pendiente"]
+        options: ["Lo enciendo ahora y arranca por red (vuelve a lanzar la tarea)","Está encendido pero la BIOS no tiene PXE/WoL: lo activo y reintento","Ya tiene Ubuntu instalado: te paso su IP para provisionarlo","No hay nadie junto a él: déjalo pendiente"]
         answer: "Lo enciendo ahora y arranca por red (vuelve a lanzar la tarea)"
       - title: "Decidir: El mini PC arranca Windows desde su disco y no hace PXE. ¿Cómo lo pongo a arrancar por red para instalar Ubuntu (borrando Windows)?"
         status: hecho
         notes: "El servidor PXE está armado y el mini PC responde a WoL, pero su BIOS prioriza el disco y no tengo credenciales de Windows ni SSH."
-        options: ["Lo cambio yo en la BIOS (red primero) y vuelvo a lanzar la tarea", "Entra por RDP con estas credenciales (las indico en la respuesta) y fija el arranque por red", "Elijo yo «UEFI: PXE IPv4» con F11 en el próximo arranque y relanzo la tarea", "Déjalo pendiente: no puedo tocar el mini PC ahora"]
+        options: ["Lo cambio yo en la BIOS (red primero) y vuelvo a lanzar la tarea","Entra por RDP con estas credenciales (las indico en la respuesta) y fija el arranque por red","Elijo yo «UEFI: PXE IPv4» con F11 en el próximo arranque y relanzo la tarea","Déjalo pendiente: no puedo tocar el mini PC ahora"]
         answer: "Elijo yo «UEFI: PXE IPv4» con F11 en el próximo arranque y relanzo la tarea"
       - title: "Decidir: ¿Qué ves ahora en la pantalla del mini PC?"
         status: hecho
         notes: "Se queda en GRUB sin pedir el kernel; sin ver la pantalla no puedo saber si es un error de GRUB, un menú parado o Windows de nuevo."
-        options: ["Menú de GRUB parado (\"Instalar Ubuntu…\") sin avanzar", "Un error de GRUB (lo copio en la respuesta)", "Está instalando Ubuntu (barra de progreso)", "Pantalla en blanco o ha vuelto a Windows"]
+        options: ["Menú de GRUB parado (\"Instalar Ubuntu…\") sin avanzar","Un error de GRUB (lo copio en la respuesta)","Está instalando Ubuntu (barra de progreso)","Pantalla en blanco o ha vuelto a Windows"]
         answer: "Menú de GRUB parado (\"Instalar Ubuntu…\") sin avanzar"
       - title: "Decidir: ¿Puedes pulsar Enter en el menú de GRUB del mini PC (o reiniciarlo por red con F11) para que arranque el instalador?"
         status: hecho
         notes: "El menú de GRUB sigue parado en la configuración antigua; la nueva (sin menú) ya está servida, pero GRUB solo la lee al arrancar y yo no puedo pulsar teclas en el mini PC."
-        options: ["Pulso Enter ahora y relanzo la tarea", "Lo reinicio y elijo PXE con F11 y relanzo la tarea", "Hay un error o una pantalla distinta (lo copio en la respuesta)", "Déjalo pendiente: no puedo tocar el mini PC ahora"]
+        options: ["Pulso Enter ahora y relanzo la tarea","Lo reinicio y elijo PXE con F11 y relanzo la tarea","Hay un error o una pantalla distinta (lo copio en la respuesta)","Déjalo pendiente: no puedo tocar el mini PC ahora"]
         answer: "Lo reinicio y elijo PXE con F11 y relanzo la tarea"
       - title: "Decidir: cómo seguir tras el fallo (07/12 12:39)"
         status: hecho
@@ -79,25 +79,25 @@ tasks:
       - title: "Decidir: ¿Puedes reiniciar el mini PC (botón de encendido) y arrancarlo por red con F11 → «UEFI: PXE IPv4» otra vez?"
         status: hecho
         notes: "El mini PC está colgado en el kernel panic y GRUB solo lee la configuración nueva (kernel e initrd por HTTP) al arrancar; yo no puedo reiniciarlo."
-        options: ["Lo reinicio y elijo PXE con F11 y relanzo la tarea", "Vuelve a dar error (copio el texto de la pantalla en la respuesta)", "Déjalo pendiente: no puedo tocar el mini PC ahora"]
+        options: ["Lo reinicio y elijo PXE con F11 y relanzo la tarea","Vuelve a dar error (copio el texto de la pantalla en la respuesta)","Déjalo pendiente: no puedo tocar el mini PC ahora"]
         answer: "Lo reinicio y elijo PXE con F11 y relanzo la tarea"
       - title: "Decidir: ¿Puedes encender el mini PC con su botón y activar Wake on LAN / Power On by PCI-E (y desactivar ErP/EuP) en su BIOS, y luego relanzar la tarea?"
         status: hecho
         notes: "Lo apagué para probar el WoL y no despertó en 5 minutos con 7 intentos; sin WoL no puedo cerrar la subtarea ni dejar el equipo que se enciende solo."
-        options: ["Lo enciendo, activo WoL en la BIOS y relanzo la tarea", "Lo enciendo pero no encuentro el ajuste de WoL: te copio las opciones de la BIOS", "Sustituyo el WoL por un enchufe inteligente o un RTC programado: dime cómo", "Déjalo pendiente: no puedo tocar el mini PC ahora"]
+        options: ["Lo enciendo, activo WoL en la BIOS y relanzo la tarea","Lo enciendo pero no encuentro el ajuste de WoL: te copio las opciones de la BIOS","Sustituyo el WoL por un enchufe inteligente o un RTC programado: dime cómo","Déjalo pendiente: no puedo tocar el mini PC ahora"]
         answer: "Ya estaba enabled el wake on lan de la tarjeta gigabit de la mac que te he dicho. Quizas falla algo en la config de algun sitio para que haga el wakeup?"
       - title: "Decidir: ¿Puedes encender el mini PC con su botón una vez y relanzar la tarea, para que pruebe el WoL con el despertar por RTC de respaldo?"
         status: hecho
         notes: "Está apagado desde mi prueba de WoL anterior y no puedo diagnosticar ni aplicar los scripts nuevos sin acceso por SSH; la prueba nueva no lo dejará apagado."
-        options: ["Lo enciendo y relanzo la tarea", "Prefiero dejar solo el despertar por RTC cada N minutos y olvidarme del WoL", "Déjalo pendiente: no puedo tocar el mini PC ahora"]
+        options: ["Lo enciendo y relanzo la tarea","Prefiero dejar solo el despertar por RTC cada N minutos y olvidarme del WoL","Déjalo pendiente: no puedo tocar el mini PC ahora"]
         answer: "Lo enciendo y relanzo la tarea"
       - title: "Decidir: ¿Puedes pulsar el botón del mini PC y, en su BIOS, activar «Resume By PCI-E Device» (y «Resume by LAN») y desactivar ErP/EuP, o prefieres el despertar por RTC cada N minutos?"
         status: hecho
         notes: "La tarjeta con tu MAC es una I211 PCIe y el WoL no despierta desde apagado aunque Ubuntu lo tiene activado; solo el RTC funcionó. Además la suspensión de prueba lo dejó colgado y hay que reiniciarlo a mano."
-        options: ["Pulso el botón, activo «Resume By PCI-E Device» en la BIOS y relanzo la tarea", "Pulso el botón y prefiero el despertar por RTC cada N minutos en vez de WoL", "Pulso el botón pero no encuentro esos ajustes: copio las opciones de la BIOS", "Déjalo pendiente: no puedo tocar el mini PC ahora"]
+        options: ["Pulso el botón, activo «Resume By PCI-E Device» en la BIOS y relanzo la tarea","Pulso el botón y prefiero el despertar por RTC cada N minutos en vez de WoL","Pulso el botón pero no encuentro esos ajustes: copio las opciones de la BIOS","Déjalo pendiente: no puedo tocar el mini PC ahora"]
         answer: "Pulso el botón, activo «Resume By PCI-E Device» en la BIOS y relanzo la tarea"
       - title: "Ampliado en T-003b: Pasar el agente al mini PC y comprobar el apagado automático"
-        status: pendiente
+        status: hecho
   - id: T-003b
     title: "Pasar el agente al mini PC y comprobar el apagado automático"
     description: "Ejecutar minipc/cambiar-agente.sh minipc desde una terminal normal (no desde el agente) para que el mini PC pase a ser el agente del tablero, y observar un ciclo completo: trabaja, se queda sin tareas, se apaga solo a los ~6 min y vuelve a encenderse (WoL o RTC cada 15 min). Decidir también si se deja DESPERTAR_CADA_MIN=15 o se pone a 0 con algo que envíe el WoL cuando haya tareas."
@@ -273,9 +273,9 @@ tasks:
     title: "Probar el portátil conectado directo al router"
     description: "Conectar el portátil por cable directamente a un puerto LAN del router (sin el switch) unas horas, con el vigilante en marcha, y comparar los cortes hacia el router con los de las 16:06 y 16:15 del 08/12."
     why: "Tras arreglar el puerto del switch siguen habiendo cortes en los que el router e internet dejan de responder a la vez con el cable conectado (33 s a las 16:06 y 3,7 s a las 16:15 del 08/12): hay que separar si el fallo es del switch o del router. Sale de una petición hecha en T-005."
-    status: pendiente
+    status: revision
     related: T-005
-    updated: 2026-12-08
+    updated: 2026-12-09
   - id: T-008
     title: "Discos del NAS accesibles desde todos los PCs"
     description: "Compartir los dos discos del NAS (D-Link DNS-320L con Alt-F, 192.168.1.21) por la red para usarlos desde los PCs de casa: recursos Disco1 y Disco2 con usuario dhexen y contraseña, conectados como unidades de red en el PC Windows y con pasos para el ROG Ally y el otro PC."
