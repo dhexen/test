@@ -194,19 +194,18 @@ Hacerlo desde una terminal normal del portátil, **no** desde una tarea del agen
 - Credenciales (clave SSH del mini PC, contraseñas del mini PC y del NAS): en el portátil (`~/.ssh/`,
   `~/.config/minipc/`), en el PC Windows (`credenciales-casa/`) y en el NAS (`/mnt/sda2/credenciales-casa/`).
 
-## Cuelgue al apagarse (09/12/2026) y watchdog
+## Cuelgue al apagarse (09/12/2026)
 
 - **Qué pasó:** a las 12:58 `minipc-apagado-inactivo` lo apagó como siempre (no tuvo que ver con quedarse sin tokens a
   las 12:55: el agente dejó la tarea con error y el equipo se apagó 3 min después). El apagado llegó hasta el final
   (`systemd-shutdown`, igual que los que sí apagaron), pero **se colgó al cortar la corriente**: LED encendido, sin red,
   sordo al WoL y al botón (pulsación corta). Las tareas esperaron dos horas hasta apagarlo a mano con 5 s de botón.
   Es el primer cuelgue en 35 arranques; el journal se para antes del corte, así que no queda rastro de la causa.
-- **Watchdog** (`en-minipc/watchdog.sh`, lo ejecuta `instalar-root.sh`): carga `iTCO_wdt` en cada arranque
-  (`minipc-watchdog.service`; con `/etc/modules-load.d` no vale, Ubuntu lo tiene en su lista negra), systemd
-  lo alimenta (`RuntimeWatchdogSec=2min`: si el equipo se congela, se reinicia solo) y `watchdog.stop_on_reboot=0`
-  en GRUB hace que el kernel no lo pare al apagar. El hook `wol-apagado.sh` lo deja armado justo antes del corte:
-  si el apagado se vuelve a colgar, a los 2 min la placa se reinicia, el agente recoge lo que haya en cola y vuelve
-  a apagarse. Comprobar tras un arranque: `cat /sys/module/watchdog/parameters/stop_on_reboot` debe dar `0`.
+- **El watchdog de la placa no sirve (probado, quitado):** `iTCO_wdt` carga y systemd lo alimenta, pero al vencer no
+  reinicia el equipo. Dos pruebas con un pánico del kernel provocado (al final del apagado y con el sistema en
+  marcha, sin kdump): colgado 8-10 min en las dos, hubo que usar el botón. No volver a intentarlo sin cambiar la BIOS.
+- **Decisión del usuario:** dejarlo como está. Si se cuelga, avisa el NAS y se reinicia con el botón (5 s). Alternativas
+  descartadas: tenerlo siempre encendido (`MODO=nada`) o un enchufe inteligente que corte la corriente.
 - **Señal reciente:** antes de apagarse, `apagado-inactivo.sh` mira `despertar.json` del tablero; si hay tareas puestas
   en cola hace menos de `SENAL_RECIENTE_MIN` (10) min no se apaga (el NAS ya mandó el WoL con el equipo encendido).
 - **El NAS avisa** (ver `despertador-nas/` en el repo del tablero): tras cada WoL comprueba con ping que el mini PC
@@ -217,17 +216,16 @@ Hacerlo desde una terminal normal del portátil, **no** desde una tarea del agen
 - **tmux o Claude sueltos** (algo que una tarea dejó en segundo plano) solo lo retienen 4 h desde el último trabajo
   del agente o sesión SSH; antes lo mantenían encendido para siempre.
 - `./aplicar-kit.sh` lleva todo `en-minipc/` al mini PC ya instalado y vuelve a ejecutar `instalar-root.sh`.
-- **Pendiente:** probar el caso completo (apagado colgado → reinicio por el watchdog). Ya está comprobado que el
-  parámetro vale tras arrancar (`stop_on_reboot` = 0) y que systemd alimenta el watchdog (`/sys/class/watchdog/watchdog0/state`).
 
-## Actualizaciones de Linux
+## Actualizaciones
 
-- Las hace el propio mini PC con **unattended-upgrades** de Ubuntu: solo seguridad y actualizaciones del archivo de
-  Ubuntu (`resolute`, `resolute-security` y ESM), sin reiniciar por su cuenta. Los snaps se actualizan solos (snapd).
-- Los temporizadores de Ubuntu (`apt-daily`, con hasta 12 h de retraso aleatorio) casi nunca se disparaban en un
-  equipo encendido a ratos: del 07/12 al 09/12/2026 no se refrescó la lista de paquetes, así que no se instalaba nada.
-- Por eso `minipc-actualizar.timer` lanza `actualizar.sh` 3 min después de cada arranque (y cada 6 h si sigue
-  encendido): arranca `apt-daily` y `apt-daily-upgrade`, que respetan su intervalo de 1 día (si ya tocó hoy, no hacen
-  nada). Mientras hay apt/dpkg en marcha, `apagado-inactivo.sh` no apaga.
-- Un kernel nuevo vale desde el siguiente arranque, que llega solo porque se apaga y enciende a diario.
+- `minipc-actualizar.timer` lanza `actualizar.sh` 3 min después de cada arranque (y cada 6 h si sigue encendido).
+  Mientras tanto, `apagado-inactivo.sh` no apaga.
+- **Sistema (apt):** seguridad y uso normal de Ubuntu (`resolute-updates`, en `/etc/apt/apt.conf.d/52minipc-unattended`)
+  con unattended-upgrades, una vez al día. Incluye git, gh y docker. No reinicia: un kernel nuevo vale desde el siguiente
+  arranque. Los temporizadores de Ubuntu (hasta 12 h de retraso aleatorio) no bastaban en un equipo encendido a ratos:
+  del 07/12 al 09/12/2026 no se refrescó la lista de paquetes.
+- **Herramientas del usuario**, una vez al día (`/var/lib/minipc/herramientas.sello`): Claude Code (`claude update`; con
+  `-p` no se actualizaba solo) y mise con node, python y ruby. Los snaps se actualizan solos (snapd).
+- VS Code no está instalado en el mini PC.
 - Ver: `journalctl -u minipc-actualizar`, `/var/log/unattended-upgrades/unattended-upgrades.log`.

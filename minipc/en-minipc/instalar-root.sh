@@ -10,7 +10,8 @@ mkdir -p /etc/minipc
 cp "$D"/systemd/*.service "$D"/systemd/*.timer /etc/systemd/system/
 mkdir -p /usr/lib/systemd/system-shutdown
 install -m 755 "$D/wol-apagado.sh" /usr/lib/systemd/system-shutdown/minipc-wol
-"$D/watchdog.sh" || echo "minipc: AVISO, el watchdog no ha quedado configurado"
+# Actualizaciones: además de las de seguridad, las de uso normal de Ubuntu (gh, docker, git…).
+echo 'Unattended-Upgrade::Allowed-Origins:: "${distro_id}:${distro_codename}-updates";' > /etc/apt/apt.conf.d/52minipc-unattended
 systemctl enable minipc-wol.service minipc-apagado-inactivo.timer minipc-orden-arranque.service minipc-actualizar.timer || true
 # Sin suspensión por inactividad del propio sistema: el apagado lo decide minipc-apagado-inactivo.
 mkdir -p /etc/systemd/logind.conf.d

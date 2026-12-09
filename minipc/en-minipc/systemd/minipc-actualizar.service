@@ -1,5 +1,5 @@
 [Unit]
-Description=Actualizaciones de seguridad del mini PC (lista de paquetes y unattended-upgrades)
+Description=Actualizaciones del mini PC (Ubuntu, Claude Code y mise)
 After=network-online.target
 Wants=network-online.target
 
