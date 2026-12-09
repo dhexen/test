@@ -4,7 +4,7 @@
 
 El estado del proyecto vive en `.board/tasks.yaml`. Es la única fuente de verdad sobre qué está hecho, a medias, pendiente o por revisar.
 
-- Al empezar una sesión, haz `git pull` y lee `.board/tasks.yaml` antes de proponer trabajo (puede haberse trabajado desde otro PC).
+- Al empezar una sesión, haz `git pull` (puede haberse trabajado desde otro PC). No leas `.board/tasks.yaml` entero, que pesa mucho: saca la lista con `grep -nE '^ *- id:|^ {2,4}(title|status):' .board/tasks.yaml` y abre solo el bloque de la tarea que toque. Las tareas hechas hace días están en `.board/hecho.yaml`: búscalas ahí con grep si hacen falta, y cuéntalas al elegir el siguiente `id` libre.
 - Al empezar una tarea, ponla en `status: en_curso` y haz commit y push de ese cambio en ese momento, sin esperar al final, para que el tablero muestre en qué se está trabajando. Si no existe, créala con el siguiente `id` libre (`T-001`, `T-002`…).
 - Cada tarea lleva `description` (qué se pidió, en 1-3 frases que entienda alguien que no conoce el proyecto) y `why` (por qué: el problema, la petición o la decisión que la motiva). Si cambia el alcance, actualízalos.
 - Al terminar de implementar algo, ponlo en `status: revision`, no en `hecho`. Solo pasa a `hecho` cuando yo lo dé por revisado.
