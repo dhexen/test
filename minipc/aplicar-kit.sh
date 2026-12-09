@@ -1,7 +1,6 @@
 #!/usr/bin/env bash
 # Lleva al mini PC (ya instalado) todos los scripts y servicios de en-minipc/ y vuelve a ejecutar instalar-root.sh
 # (idempotente: no toca /etc/minipc/minipc.conf si ya existe). Desde el portátil. Uso: aplicar-kit.sh [host]
-# Si cambia el parámetro del kernel del watchdog (watchdog.sh), hace falta reiniciar el mini PC para que valga.
 set -euo pipefail
 KIT="$(cd "$(dirname "$0")" && pwd)"
 . "$KIT/config.env"
