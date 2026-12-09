@@ -1,0 +1,9 @@
+[Unit]
+Description=Actualizar el mini PC poco después de cada arranque
+
+[Timer]
+OnBootSec=3min
+OnUnitActiveSec=6h
+
+[Install]
+WantedBy=timers.target

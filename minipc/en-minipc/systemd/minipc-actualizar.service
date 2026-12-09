@@ -1,0 +1,8 @@
+[Unit]
+Description=Actualizaciones de seguridad del mini PC (lista de paquetes y unattended-upgrades)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/opt/minipc/actualizar.sh
