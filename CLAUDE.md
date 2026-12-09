@@ -40,6 +40,7 @@ Lo aprendido en tareas anteriores de este repo (lo apunta el agente del tablero 
 - La impresora HP LaserJet MFP M140w está por wifi y DHCP, sin IP fija (con la cuenta 1234 el router no guarda reservas). El 08/12 tenía la 192.168.1.131 y su MAC es 48:ea:62:08:7d:3d; impresora/buscar-impresora.py la localiza y lee su estado por IPP.
 - En el mini PC no se puede lanzar el Chromium de Playwright directamente (faltan librerías del sistema y no hay sudo). Funciona con la imagen oficial en Docker y red de host (mcr.microsoft.com/playwright:v1.65.2-noble, ya descargada).
 - /tmp del mini PC se borra al apagarse: no guardes ahí nada que deba durar entre sesiones de una tarea.
+- Desde el mini PC se puede leer el estado del vigilante con `ssh -o BatchMode=yes portatil cat .local/state/vigilante-red/incidencias.jsonl`; `red/comparar-cortes.py` compara cortes antes/después de una hora dada.
 <!-- notas del agente: fin -->
 
 <!-- modelos: inicio (lo mantiene el agente del tablero) -->
