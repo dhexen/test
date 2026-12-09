@@ -41,7 +41,9 @@ edad_min() { local t; t=$(stat -c %Y "$1" 2>/dev/null) || t=0; [ "$t" -lt "$arra
 for u in minipc-actualizar apt-daily apt-daily-upgrade; do
   systemctl is-active -q "$u.service" && ocupado "actualizando el sistema ($u)"
 done
-pgrep -x 'dpkg|apt|apt-get|unattended-upgr' >/dev/null && ocupado "actualizando el sistema (apt/dpkg)"
+# Ojo: «unattended-upgrade-shutdown --wait-for-signal» está siempre en marcha y no es una actualización.
+pgrep -x 'dpkg|apt|apt-get' >/dev/null && ocupado "actualizando el sistema (apt/dpkg)"
+pgrep -f '^[^ ]*python3? [^ ]*/unattended-upgrade( |$)' >/dev/null && ocupado "actualizando el sistema (unattended-upgrade)"
 
 # PID principal del servicio de usuario (no un «agente.py --comprobar» lanzado a mano).
 agente=$(systemctl --machine="$USUARIO@.host" --user show -p MainPID --value tablero-agente 2>/dev/null)
