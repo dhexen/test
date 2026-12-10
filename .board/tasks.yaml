@@ -175,3 +175,15 @@ tasks:
       - title: "Pasos para el ROG Ally y el otro PC"
         status: hecho
         notes: "En nas/README.md y nas/conectar-nas.cmd. Falta que el usuario los conecte."
+  - id: T-009
+    title: "Comprobar los scripts en cada cambio"
+    description: "Pasar en cada pull request el test de red/test_vigilante.py y la sintaxis de los scripts de bash y Python (importante en minipc/ y nas/, que controlan el encendido). Flujo: .github/workflows/comprobar.yml en cada pull request y push (sin contar .board/) con lo rápido; lo de navegador, de noche. Siempre con datos de prueba, nunca contra la base o los servicios de producción. El modelo a copiar es el de hellotalk (T-040)."
+    why: "Hoy no se ejecuta ninguna prueba en GitHub al subir un cambio: un fallo puede llegar a Hecho (y publicarse) sin que nadie lo vea."
+    status: pendiente
+    priority: baja
+    area: pruebas
+    created: 2026-12-10
+    updated: 2026-12-10
+    subtasks:
+      - title: "Tests y sintaxis en cada pull request"
+        status: pendiente
