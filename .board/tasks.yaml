@@ -10,7 +10,7 @@
 #     updated: 2026-12-06
 project: test
 description: ""
-updated: 2026-12-10
+updated: 2026-12-12
 tasks:
   - id: T-005
     title: "micro cortes de red"
@@ -38,7 +38,7 @@ tasks:
         status: hecho
         notes: "Desde las 13:02 del 08/12 el cable tiene IP pero no puerta de enlace (dos caídas del cable entre 12:47 y 13:01 y NetworkManager no rehízo las rutas). El vigilante ya lo detecta y avisa, pero mientras dure no mide internet por el cable. Al reconectar también coge los DNS nuevos. Reconectado el 08/12 a las 14:49: ruta, DNS 1.1.1.1/8.8.8.8/8.8.4.4 y concesión de 3600 s comprobados."
       - title: "Ampliado en T-005e: Probar el portátil conectado directo al router"
-        status: pendiente
+        status: hecho
   - id: T-005d
     title: "Analizar la semana del vigilante de red (15/12)"
     description: "Cuando acabe la semana (15/12 09:52), revisar ~/.local/state/vigilante-red/informe-final.md y minutos.jsonl del portátil, sacar conclusiones sobre los micro cortes y, si ya no hace falta, desinstalar el servicio (red/instalar-en-portatil.sh --desinstalar) y borrar el token de ~/.config/vigilante-red/config.json."
@@ -50,14 +50,12 @@ tasks:
     title: "Probar el portátil conectado directo al router"
     description: "Conectar el portátil por cable directamente a un puerto LAN del router (sin el switch) unas horas, con el vigilante en marcha, y comparar los cortes hacia el router con los de las 16:06 y 16:15 del 08/12."
     why: "Tras arreglar el puerto del switch siguen habiendo cortes en los que el router e internet dejan de responder a la vez con el cable conectado (33 s a las 16:06 y 3,7 s a las 16:15 del 08/12): hay que separar si el fallo es del switch o del router. Sale de una petición hecha en T-005."
-    status: revision
+    status: hecho
     related: T-005
-    updated: 2026-12-09
+    updated: 2026-12-12
     agent: hecho
     pr: "https://github.com/dhexen/test/pull/15"
     agent_notes: "09/12 20:32 · Terminado. T-005e no está hecha: la prueba exige mover el cable del portátil a un puerto LAN del router y dejarlo unas horas, y eso solo puedes hacerlo tú. Lo que sí he dejado preparado es el script para comparar los resultados después.\n\n**Qué he hecho**\n- Añadí `red/comparar-cortes.py` y lo dejé en un commit. Lee `incidencias.jsonl` del vigilante y, con la hora a la que cambies el cable, separa los cortes del router e internet y las pérdidas sueltas al router en «antes (switch)» y «después (directo al router)». Muestra la lista de cada tramo y las horas vigiladas.\n- Lo probé contra el `incidencias.jsonl` real del portátil, al que se entra por `ssh portatil`, con una hora de corte inventada. Lo único que ejecuté fue ese análisis, no la prueba. Ahí salen los cortes del 08/12 de las 16:06 (33 s) y las 16:15 (3,7 s), que son los de referencia.\n\n**Qué falta, en orden**\n1. Conecta el portátil por cable a un puerto LAN del router, sin el switch, y anota la hora. El vigilante se queda en marcha; hay que comprobar que la tarjeta cableada sigue siendo la que vigila.\n2. Déjalo unas horas. Cuanto más tiempo, más fiable: los cortes de las 16:06 y 16:15 fueron solo dos en unas 3 horas.\n3. Trae el fichero y compara:\n   ```\n   ssh portatil cat .local/state/vigilante-red/incidencias.jsonl > /tmp/inc.jsonl\n   red/comparar-cortes.py /tmp/inc.jsonl <hora-del-cambio-ISO>\n   ```\n4. Interpreta el resultado:\n   - Si siguen apareciendo cortes con el router e internet a la vez, el fallo es del router.\n   - Si no aparece ninguno en horas comparables, apunta al switch o a su cable.\n\nNo he tocado `.board/tasks.yaml`. La tarea tiene que seguir en `en_curso` hasta que se haga la prueba, con una nota que diga esto.\n\nEsta rama sale de la de T-005 (https://github.com/dhexen/test/pull/9), que aún no estaba fusionada, así que este pull request lleva también sus\ncambios. Si lo fusionas antes que el de T-005, entran los dos y el de T-005 queda fusionado solo.\n\nApuntado en el CLAUDE.md para las próximas tareas:\n- Desde el mini PC se puede leer el estado del vigilante con `ssh -o BatchMode=yes portatil cat .local/state/vigilante-red/incidencias.jsonl`; `red/comparar-cortes.py` compara cortes antes/después de una hora dada.\n\n(Modelo: sonnet; coste aproximado: 0.11 USD; tokens: 155 k (3 k de salida, 134 k leídos de caché))\nUso restante: 5 h 96 % (se renueva a las 01:20) · semana 42 % (se renueva el sábado a las 15:00)\n::pasos::\n20:32 T-005e no está hecha: la prueba exige mover el cable del portátil a un puerto LAN del router y dejarlo unas horas, y eso solo puedes hacerlo tú. Lo que sí he dejado preparado es el script para comparar los resultados después. **Qué he hecho** - Añadí `red/comparar-cortes.py` y lo dejé en un commit. Lee `incidencias.jsonl` del vigilante y, con la hora a la que cambies el cable, separa los cortes del router e internet y las pérdidas sueltas al router en «antes (switch)» y «después (directo al router)». Muestra la lista de cada tramo y las horas vigiladas. - Lo probé contra el `incidencias.jsonl` real del portátil, al que se entra por `ssh portatil`, con una hora de corte inventada. Lo único qu"
-    agent_session: "95194014-285c-4417-8fb1-56a3771ffa08"
-    agent_branch: agente/t-005e-probar-el-portatil-conectado-directo-al
     agent_cost: 0.1132
     agent_tokens: 154840
     agent_model: sonnet
