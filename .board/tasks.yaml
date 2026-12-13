@@ -10,7 +10,7 @@
 #     updated: 2026-12-06
 project: test
 description: ""
-updated: 2026-12-12
+updated: 2026-12-13
 tasks:
   - id: T-005
     title: "micro cortes de red"
@@ -67,7 +67,8 @@ tasks:
     priority: baja
     area: pruebas
     created: 2026-12-10
-    updated: 2026-12-10
+    updated: 2026-12-13
+    agent: cola
     subtasks:
       - title: "Tests y sintaxis en cada pull request"
         status: pendiente
