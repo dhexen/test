@@ -68,7 +68,7 @@ tasks:
     area: pruebas
     created: 2026-12-10
     updated: 2026-12-13
-    agent: cola
+    agent: trabajando
     subtasks:
       - title: "Tests y sintaxis en cada pull request"
         status: pendiente
