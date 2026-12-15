@@ -68,7 +68,7 @@ tasks:
         notes: "En el portátil, quita `gh_token` de ~/.config/vigilante-red/config.json (o borra el fichero) y comprueba con grep que no queda. Pasa T-005d a revision, con el resumen de conclusiones en notes, y la subtarea «Ampliado en T-005d» de T-005 también. Añade una tarea pendiente de prioridad baja: «Vigilante: arrancar aunque systemd-inhibit falle sin sesión». En CLAUDE.md, cambia la nota del vigilante «hasta el 15/12» por «desinstalado el 15/12». Actualiza updated, valida con `ruby -ryaml` (permitted_classes: [Date]) y haz commit y push"
         result: "Termino de cerrar la subtarea 3. Los cambios del tablero están en el commit `10355fd`, y el YAML valida con Ruby. - T-005d: pasa a `revision`, con las conclusiones en `notes`. Marqué las subtareas 1, 2 y 3 como `hecho`, porque las tres están hechas. - T-005: la subtarea «Ampliado en T-005d» pasa a `"
       - title: "Comprobar la tarea entera"
-        status: pendiente
+        status: en_curso
         notes: "En el portátil: el servicio no existe, el journal no tiene reinicios nuevos y no hay gh_token. En el repo: red/informe-semana-T-005.md existe, `red/analizar-semana.py ~/vigilante-red-semana/` reproduce sus cifras, los tests de red/ pasan, tasks.yaml valida con Ruby y main en GitHub tiene T-005d en revision con las conclusiones"
   - id: T-009
     title: "Comprobar los scripts en cada cambio"
