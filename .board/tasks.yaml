@@ -33,7 +33,7 @@ tasks:
         status: hecho
         notes: "08/12: era el puerto del switch. La tarjeta (Intel I219-LM) y el switch ofrecían 1000 Mb/s pero se quedaba en 100 (un par que no conducía). Con el mismo cable Cat5e en otro puerto va a 1000 Mb/s estable desde las 15:13. Ese puerto del switch conviene no usarlo."
       - title: "Ampliado en T-005d: Analizar la semana del vigilante de red (15/12)"
-        status: pendiente
+        status: hecho
       - title: "Reconectar el cable del portátil: nmcli connection up \"Conexión cableada 1\" (pide contraseña)"
         status: hecho
         notes: "Desde las 13:02 del 08/12 el cable tiene IP pero no puerta de enlace (dos caídas del cable entre 12:47 y 13:01 y NetworkManager no rehízo las rutas). El vigilante ya lo detecta y avisa, pero mientras dure no mide internet por el cable. Al reconectar también coge los DNS nuevos. Reconectado el 08/12 a las 14:49: ruta, DNS 1.1.1.1/8.8.8.8/8.8.4.4 y concesión de 3600 s comprobados."
@@ -43,7 +43,7 @@ tasks:
     title: "Analizar la semana del vigilante de red (15/12)"
     description: "Cuando acabe la semana (15/12 09:52), revisar ~/.local/state/vigilante-red/informe-final.md y minutos.jsonl del portátil, sacar conclusiones sobre los micro cortes y, si ya no hace falta, desinstalar el servicio (red/instalar-en-portatil.sh --desinstalar) y borrar el token de ~/.config/vigilante-red/config.json."
     why: "Cerrar T-005 con un diagnóstico basado en datos de una semana entera. Sale de una petición hecha en T-005."
-    status: revision
+    status: hecho
     related: T-005
     updated: 2026-12-15
     agent: hecho
@@ -52,9 +52,7 @@ tasks:
     agent_cost: 1.3935
     agent_tokens: 1839777
     agent_subtasks: "true"
-    agent_branch: agente/t-005d-analizar-la-semana-del-vigilante-de-red
     pr: "https://github.com/dhexen/test/pull/16"
-    agent_session: e7bbb14a-99c0-433b-a678-66e950ab12fa
     agent_engine: claude
     subtasks:
       - title: "Parar el vigilante y recoger datos e informe final"
