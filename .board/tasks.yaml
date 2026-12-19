@@ -30,3 +30,25 @@ tasks:
     subtasks:
       - title: "Tests y sintaxis en cada pull request"
         status: pendiente
+  - id: T-010
+    title: "Prueba A de despertar por cuota (T-053 de tablero)"
+    description: "Prueba: no cambies ni crees ningún fichero y no hagas commits. Contesta solo con la fecha y hora actual del PC."
+    why: "Comprobar que el portátil se enciende solo a la hora de la espera y retoma la tarea."
+    status: en_curso
+    priority: baja
+    model: haiku
+    created: 2026-12-19
+    updated: 2026-12-19
+    agent: cola
+    agent_wait: "2026-12-19T16:13:00+01:00"
+  - id: T-011
+    title: "Prueba B de despertar por cuota (T-053 de tablero)"
+    description: "Prueba: no cambies ni crees ningún fichero y no hagas commits. Contesta solo con la fecha y hora actual del PC."
+    why: "Comprobar que el portátil se enciende solo a la hora de la espera y retoma la tarea."
+    status: en_curso
+    priority: baja
+    model: haiku
+    created: 2026-12-19
+    updated: 2026-12-19
+    agent: cola
+    agent_wait: "2026-12-19T16:37:00+01:00"
