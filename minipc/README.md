@@ -1,5 +1,7 @@
 # Mini PC del agente del tablero
 
+> **19/12/2026: el mini PC ya no existe.** El agente del tablero corre en el portátil HP EliteBook 840 G4 (Ubuntu, 192.168.1.22, MAC `48:ba:4e:ef:5a:aa`). La carpeta, `/opt/minipc` y los servicios `minipc-*` conservan el nombre y ahora son los del portátil. La instalación por red y los ajustes de BIOS que se describen abajo eran del mini PC y quedan como referencia.
+
 Kit para instalar Ubuntu Server 26.04.1 **por red, sin USB**, en el mini PC (MAC `00:d8:61:7a:c5:ac`) y dejarlo
 listo para hacer de agente del tablero en lugar del portátil, encendiéndose solo cuando hace falta.
 

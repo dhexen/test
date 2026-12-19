@@ -1,5 +1,7 @@
 # test
 
+> **19/12/2026: el mini PC ya no existe.** El agente del tablero corre en el portátil HP EliteBook 840 G4 (Ubuntu, 192.168.1.22, MAC `48:ba:4e:ef:5a:aa`). Las notas de abajo sobre el mini PC (hardware, red, BIOS) son históricas. La carpeta `minipc/`, `/opt/minipc` y los servicios `minipc-*` conservan el nombre y son los del portátil.
+
 ## Procesos de prueba: nunca los mates por texto
 
 El agente corre como `claude -p "<prompt de la tarea>"`, y esa línea de comandos contiene todo el texto de la tarea (por ejemplo «http.server» o «remote-debugging-port»). Un `pkill -f`, un `pgrep -f` o un `ps | grep … | kill` con esas frases coincide con tu propio proceso: lo matas y sales con código 143/137 (le pasó a T-008 de Musica el 18/12/2026, dos veces).

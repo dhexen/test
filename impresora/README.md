@@ -69,7 +69,7 @@ Lo que hay que comprobar al enchufarla: `comprobar` mira que la impresora ofrezc
 más frágil; en ese caso, mejor la wifi.
 
 En Windows: Agregar impresora → «Seleccionar una impresora compartida por nombre» →
-`http://agente-minipc.local:60000/ipp/print` (o con la IP del mini PC, 192.168.1.20).
+`http://agente-minipc.local:60000/ipp/print` (o con la IP del portátil, 192.168.1.22).
 
 ### La pega: el mini PC se apaga solo
 
