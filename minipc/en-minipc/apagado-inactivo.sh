@@ -12,6 +12,11 @@
 #    Pasados LIMITE_SIN_CONFIRMAR_MIN sin confirmación, se apaga igualmente para no quedarse encendido para siempre.
 #  - el tablero ha puesto tareas en cola hace menos de SENAL_RECIENTE_MIN minutos (el agente aún no las ha cogido:
 #    si se apagara ahora, el NAS ya mandó su WoL con el equipo encendido y nadie volvería a encenderlo).
+#  - hay una espera de cuota programada (fichero DESPERTAR_HASTA, que escribe el agente) y no se ha podido dejar la
+#    alarma de la RTC (rtcwake): apagado así, nadie lo volvería a encender.
+# Con una espera de cuota, antes de apagar se programa la alarma de la RTC unos minutos antes de la hora de renovación
+# (una sola alarma: si ya hay una para esa hora no se toca; si hay otra más próxima se respeta, y la siguiente se
+# programa al despertar, en el siguiente apagado).
 # Una sesión de tmux o un Claude lanzado fuera del agente (p. ej. algo que una tarea dejó en segundo plano) solo
 # lo mantienen encendido LIMITE_SUELTOS_MIN desde el último trabajo del agente o sesión abierta; después se ignoran.
 set -u
@@ -21,6 +26,9 @@ SENAL=https://api.github.com/repos/dhexen/tablero/contents/despertar.json?ref=de
 SIN_COLA_MAX_MIN=5 LIMITE_SIN_CONFIRMAR_MIN=120 LIMITE_SUELTOS_MIN=240
 [ -f "$CONF" ] && . "$CONF"
 SIN_COLA=${SIN_COLA:-/home/$USUARIO/.local/state/tablero-agente/sin-cola}
+DESPERTAR_HASTA=${DESPERTAR_HASTA:-$(dirname "$SIN_COLA")/despertar-hasta}
+ALARMA_RTC=${ALARMA_RTC:-/sys/class/rtc/rtc0/wakealarm}
+ANTELACION_MIN=${ANTELACION_MIN:-3}
 ESTADO=/run/minipc/inactivo
 TRABAJO=/run/minipc/ultimo-trabajo   # se toca cada vez que hay trabajo del agente o alguien conectado
 mkdir -p /run/minipc
@@ -59,6 +67,15 @@ done
 [ -n "$(who)" ] && trabajando "hay sesiones abiertas: $(who | awk '{print $1"@"$2}' | xargs)"
 ss -Htn state established '( sport = :22 )' | grep -q . && trabajando "hay conexiones SSH"
 
+# El servicio registra un latido mientras comprueba una cabecera, también cuando espera a GitHub.
+validando="$(dirname "$SIN_COLA")/validando"
+if [ -f "$validando" ]; then
+  latido=$(stat -c %Y "$validando" 2>/dev/null || echo 0)
+  if [ "$latido" -ge "$arranque" ] && [ "$latido" -le "$ahora" ] && [ "$((ahora - latido))" -lt 180 ]; then
+    trabajando "el Tablero está validando"
+  fi
+fi
+
 # Claude lanzado a mano o dejado por una tarea, y sesiones de tmux: cuentan, pero no para siempre.
 sueltos=""
 pgrep -u "$USUARIO" -x claude >/dev/null && sueltos="Claude fuera del agente"
@@ -96,8 +113,28 @@ if [ -n "$SENAL" ] && [ "${SENAL_RECIENTE_MIN:-0}" -gt 0 ]; then
   fi
 fi
 
+# Espera de cuota: el agente deja en DESPERTAR_HASTA la hora (ISO) de la renovación más próxima.
+alarma_cuota=0
+if [ -s "$DESPERTAR_HASTA" ]; then
+  hasta=$(date -d "$(head -n1 "$DESPERTAR_HASTA")" +%s 2>/dev/null || echo 0)
+  if [ "$hasta" -gt "$ahora" ]; then
+    objetivo=$((hasta - ANTELACION_MIN * 60))
+    [ "$objetivo" -lt $((ahora + 120)) ] && ocupado "la renovación de la cuota es inminente ($(( (hasta - ahora) / 60 )) min)"
+    actual=$(cat "$ALARMA_RTC" 2>/dev/null || echo 0)
+    [ -n "$actual" ] || actual=0
+    if [ "$actual" -gt "$ahora" ] && [ "$actual" -le $((objetivo + 60)) ]; then
+      echo "Ya hay una alarma de la RTC a las $(date -d @"$actual" +%H:%M) (para $(date -d @"$objetivo" +%H:%M)): no la toco"
+    elif rtcwake -m no -t "$objetivo" >/dev/null 2>&1; then
+      echo "Alarma de la RTC a las $(date -d @"$objetivo" +%H:%M) por la espera de cuota"
+    else
+      ocupado "no he podido programar la alarma de la RTC para la espera de cuota"
+    fi
+    alarma_cuota=1
+  fi
+fi
+
 echo 0 > "$ESTADO"
-if [ "${DESPERTAR_CADA_MIN:-0}" -gt 0 ]; then
+if [ "$alarma_cuota" = 0 ] && [ "${DESPERTAR_CADA_MIN:-0}" -gt 0 ]; then
   rtcwake -m no -s $((DESPERTAR_CADA_MIN * 60)) && echo "Me despertaré solo dentro de $DESPERTAR_CADA_MIN min"
 fi
 /opt/minipc/wol.sh
