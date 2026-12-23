@@ -25,10 +25,10 @@ El estado del proyecto vive en `.board/tasks.yaml`. Es la única fuente de verda
 - Si una tarea tiene varios pasos o decisiones por tomar, desglósala en `subtasks` (cada una con `title`, `status` y, si hace falta, `notes`). Las decisiones abiertas se titulan «Decidir: …» y en `notes` van las opciones; al decidir, pasa la subtarea a `hecho` y anota lo elegido.
 - Haz commit de `.board/tasks.yaml` junto con el código al que se refiere, y haz push: el tablero lee la rama por defecto en GitHub, no tu disco.
 
-<!-- notas del agente: inicio (las mantiene el agente del tablero) -->
+<!-- notas del agente: inicio (se editan a mano) -->
 ## Notas del agente
 
-Lo aprendido en tareas anteriores de este repo (lo apunta el agente del tablero al acabar cada tarea; si algo está mal, bórralo sin más).
+Lo aprendido en tareas anteriores de este repo; si algo está mal, bórralo sin más.
 
 - No uses `pkill -f <patrón>` desde la shell del agente: el patrón también coincide con la propia línea de comandos y mata la sesión (exit 144).
 - Para validar `tasks.yaml` sin PyYAML sirve `ruby -ryaml` con `YAML.safe_load(File.read(f), permitted_classes: [Date])`; sin `permitted_classes` falla por las fechas.
@@ -45,7 +45,7 @@ Lo aprendido en tareas anteriores de este repo (lo apunta el agente del tablero 
 - Desde el mini PC se puede leer el estado del vigilante con `ssh -o BatchMode=yes portatil cat .local/state/vigilante-red/incidencias.jsonl`; `red/comparar-cortes.py` compara cortes antes/después de una hora dada.
 <!-- notas del agente: fin -->
 
-<!-- modelos: inicio (lo mantiene el agente del tablero) -->
+<!-- modelos: inicio (se edita a mano) -->
 ## Modelos: el más barato que haga bien cada cosa
 
 - **Haiku**: buscar y leer código, resúmenes, cambios mecánicos (textos, renombrar, formato, configuración), actualizar `.board/tasks.yaml`.
